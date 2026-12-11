@@ -1,0 +1,51 @@
+# LAMMPS + Symmetrix MACE NVT benchmark template
+# System: {{SYSTEM_NAME}} ({{ATOMS_PER_CELL}} atoms/unit cell)
+# Model:  {{MODEL_JSON}}
+
+units           metal
+boundary        p p p
+atom_style      atomic
+
+atom_modify     map yes
+
+neighbor        0.5 bin
+neigh_modify    every 1 delay 0 check yes
+read_data       {{DATA_FILE}}
+
+variable        repx index 1
+variable        repy index 1
+variable        repz index 1
+replicate       ${repx} ${repy} ${repz}
+
+{{MASS_BLOCK}}
+
+pair_style      symmetrix/mace/foundation
+pair_coeff      * * {{MODEL_JSON}} {{ELEMENTS}}
+
+variable        DT equal {{DT}}
+variable        TDAMP equal {{TDAMP}}
+variable        TEMP equal {{TEMP}}
+variable        SEED equal {{SEED}}
+variable        freq equal {{THERMO_FREQ}}
+variable        eq_steps equal {{EQ_STEPS}}
+variable        prod_steps equal {{PROD_STEPS}}
+
+velocity        all create ${TEMP} ${SEED} mom yes rot yes dist gaussian
+
+fix             1 all nve
+fix             2 all temp/csvr ${TEMP} ${TEMP} ${TDAMP} ${SEED}
+
+timestep        ${DT}
+thermo_style    custom step cpu pe ke etotal temp press vol
+thermo          ${freq}
+run             ${eq_steps}
+unfix           2
+unfix           1
+
+reset_timestep  0
+fix             1 all nve
+fix             2 all temp/csvr ${TEMP} ${TEMP} ${TDAMP} ${SEED}
+dump            traj all extxyz ${freq} trajectory-nvt-${repx}x${repy}x${repz}-${TEMP}K.extxyz
+dump_modify     traj forces yes vel yes mass yes
+dump_modify     traj element {{ELEMENTS}}
+run             ${prod_steps}

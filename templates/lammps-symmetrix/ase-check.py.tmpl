@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Optional ASE single-point verification using Symmetrix MACEFoundation."""
+
+from ase.io import read
+from symmetrix.experimental import MACEFoundation
+
+atoms = read("trajectory-nvt-1x1x1-{{TEMP}}K.extxyz")
+atoms.calc = MACEFoundation("{{MODEL_JSON}}", device="cuda", dtype="float64")
+
+print("Energy:", atoms.get_potential_energy())
+print("Forces shape:", atoms.get_forces().shape)
+print("Stress:", atoms.get_stress())

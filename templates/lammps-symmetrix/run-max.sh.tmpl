@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Single-grid / max-size memory probe runner for LAMMPS + Symmetrix MACE
+#
+# Usage:
+#   ./run-max.sh [gpus_per_node] [nodes] [rx ry rz]
+# Example:
+#   ./run-max.sh 1 1 18 18 19
+#
+# Generated from templates/lammps-symmetrix/run-max.sh.tmpl
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-{{REPO_ROOT_REL}}}"
+if [[ "$REPO_ROOT" != /* ]]; then
+  REPO_ROOT="$(cd "$SCRIPT_DIR/$REPO_ROOT" && pwd)"
+fi
+
+MACHINE_NAME="{{MACHINE_NAME}}"
+SYSTEM_KEY="{{SYSTEM_KEY}}"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+
+# shellcheck disable=SC1091
+source "$REPO_ROOT/templates/lammps-symmetrix/lammps-launch.sh"
+init_lmp_env "${1:-1}" "${2:-1}"
+
+if [[ $# -ge 5 ]]; then
+  rx="$3" ry="$4" rz="$5"
+else
+  read -r rx ry rz <<< "$MAX_GRID"
+fi
+
+run_lmp_grid "$rx" "$ry" "$rz" -echo both

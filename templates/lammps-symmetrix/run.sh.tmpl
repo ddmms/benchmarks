@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Strong & weak scaling benchmark runner for LAMMPS + Symmetrix MACE
+#
+# Usage:
+#   ./run.sh [gpus_per_node] [nodes]
+#
+# Generated from templates/lammps-symmetrix/run.sh.tmpl
+# Machine: {{MACHINE_NAME}} ({{GPU_LABEL}})
+# System:  {{SYSTEM_NAME}}
+# Model:   {{MODEL_JSON}}
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-{{REPO_ROOT_REL}}}"
+if [[ "$REPO_ROOT" != /* ]]; then
+  REPO_ROOT="$(cd "$SCRIPT_DIR/$REPO_ROOT" && pwd)"
+fi
+
+MACHINE_NAME="{{MACHINE_NAME}}"
+SYSTEM_KEY="{{SYSTEM_KEY}}"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-{{OMP_THREADS}}}"
+
+# shellcheck disable=SC1091
+source "$REPO_ROOT/templates/lammps-symmetrix/lammps-launch.sh"
+init_lmp_env "${1:-1}" "${2:-1}"
+
+grids=("${CUBIC_GRIDS[@]}")
+if (( ${#EXTRA_GRIDS_1GPU[@]} > 0 )); then grids+=("${EXTRA_GRIDS_1GPU[@]}"); fi
+if (( NP >= 2 && ${#EXTRA_GRIDS_2GPU[@]} > 0 )); then grids+=("${EXTRA_GRIDS_2GPU[@]}"); fi
+if (( NP >= 3 && ${#EXTRA_GRIDS_3GPU[@]} > 0 )); then grids+=("${EXTRA_GRIDS_3GPU[@]}"); fi
+if (( NP >= 4 && ${#EXTRA_GRIDS_4GPU[@]} > 0 )); then grids+=("${EXTRA_GRIDS_4GPU[@]}"); fi
+if (( NP >= 8 && ${#EXTRA_GRIDS_8GPU[@]} > 0 )); then grids+=("${EXTRA_GRIDS_8GPU[@]}"); fi
+if (( NP >= 16 && ${#EXTRA_GRIDS_16GPU[@]} > 0 )); then grids+=("${EXTRA_GRIDS_16GPU[@]}"); fi
+
+for n in "${WEAK_BASES[@]}"; do
+  (( NP >= 2 ))  && grids+=("$n $n $((2 * n))")
+  (( NP >= 3 ))  && grids+=("$n $n $((3 * n))")
+  (( NP >= 4 ))  && grids+=("$((2 * n)) $((2 * n)) $n")
+  (( NP >= 8 ))  && grids+=("$((2 * n)) $((2 * n)) $((2 * n))")
+  (( NP >= 16 )) && grids+=("$((2 * n)) $((2 * n)) $((4 * n))")
+done
+
+# Deduplicate grids while preserving order
+declare -A _seen=()
+unique_grids=()
+for g in "${grids[@]}"; do
+  if [[ -z "${_seen[$g]:-}" ]]; then
+    _seen[$g]=1
+    unique_grids+=("$g")
+  fi
+done
+
+for grid in "${unique_grids[@]}"; do
+  read -r rx ry rz <<< "$grid"
+  run_lmp_grid "$rx" "$ry" "$rz" -screen none
+done

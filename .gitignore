@@ -1,0 +1,23 @@
+# Large MACE foundation models
+models/
+*.model
+
+# Explicit benchmark run directories and outputs
+*/runs/
+log-*
+trajectory-*.extxyz
+benchmark_results/
+.quarto/
+
+# Build artifacts
+cmake.log
+build-*/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS / editor
+.DS_Store
+*~

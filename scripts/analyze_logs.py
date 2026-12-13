@@ -156,7 +156,11 @@ def parse_log(path: Path, default_gpus_per_node: int = DEFAULT_GPUS_PER_NODE) ->
     if rep_m:
         repx, repy, repz = int(rep_m.group(1)), int(rep_m.group(2)), int(rep_m.group(3))
     else:
-        repx = repy = repz = 1
+        fn_rep = re.search(r"-(\d+)x(\d+)x(\d+)(?:\.|$)", fname)
+        if fn_rep:
+            repx, repy, repz = int(fn_rep.group(1)), int(fn_rep.group(2)), int(fn_rep.group(3))
+        else:
+            repx = repy = repz = 1
     rep_label = f"{repx}x{repy}x{repz}"
 
     # Atoms & MPI processor grid after replication
@@ -308,12 +312,12 @@ def parse_log(path: Path, default_gpus_per_node: int = DEFAULT_GPUS_PER_NODE) ->
 
 
 def deduplicate_records(records: list[RunRecord]) -> list[RunRecord]:
-    """If multiple logs represent the exact same (rep_label, atoms, gpus, omp_threads),
-    prefer completed > eq_only > oom/error, then most recently modified."""
+    """If multiple logs represent the exact same (rep_label, gpus, omp_threads),
+    prefer completed > eq_only > oom/error > incomplete, then most recently modified."""
     rank_order = {"completed": 3, "eq_only": 2, "oom": 1, "error": 1, "incomplete": 0}
     best: dict[tuple, RunRecord] = {}
     for r in records:
-        key = (r.rep_label, r.atoms, r.gpus, r.omp_threads)
+        key = (r.rep_label, r.gpus, r.omp_threads)
         if key not in best:
             best[key] = r
         else:

@@ -31,7 +31,8 @@ mace-benchmark/
 │       └── template/             # Blank system.env for onboarding a new system
 ├── scripts/
 │   ├── new_benchmark.py          # Scaffolds a run folder from templates/
-│   └── analyze_logs.py           # Parses log-* files into CSV, Markdown, plots & PDF
+│   ├── analyze_logs.py           # Parses log-* files into CSV, Markdown, plots & PDF
+│   └── machine_report.py         # Auto-discovers machine runs & hardware.info into a unified report
 ├── mary-coombs/
 │   ├── build/                    # Site-specific build scripts for Mary Coombs
 │   └── runs/                     # Completed H100 benchmark runs & logs
@@ -92,6 +93,24 @@ uv run scripts/analyze_logs.py \
 ```
 
 Pass `--render-pdf` to compile `summary.qmd` to PDF via Quarto/Typst.
+
+#### Machine-Wide Comprehensive Report
+
+Auto-discover all run suites and `hardware.info` under a machine folder (overlaying multiple models and systems on shared figures):
+
+```bash
+uv run scripts/machine_report.py mary-coombs --render-html --render-pdf
+```
+
+Outputs `all_runs.csv`, `model_comparison.csv`, `summary.md`, `report.qmd`, `report.pdf` (`--render-pdf`), `report.html` (`--render-html` / `--html`, using Vega-Lite / Altair interactive graphs with hover tooltips and `--offline-charts` for zero-CDN offline interactive SVG), and `plots/` under `<machine>/report/` (override with `--out-dir`).
+
+To publish the standalone HTML report to GitHub Pages (`docs/`), pass `--publish-pages`:
+
+```bash
+uv run scripts/machine_report.py mary-coombs --render-html --publish-pages docs
+```
+
+This writes `docs/<machine>/index.html`, updates the landing page `docs/index.html` and `docs/.nojekyll`, and triggers [.github/workflows/pages.yml](.github/workflows/pages.yml) on push to `main`.
 
 ## Adding a New Cluster or System
 

@@ -4,6 +4,7 @@ models/
 
 # Explicit benchmark run directories and outputs
 */runs/
+*/report/
 log-*
 trajectory-*.extxyz
 benchmark_results/

@@ -92,6 +92,15 @@ def _to_katom_step_s(value: float, unit: str) -> float:
     return value / 1000.0
 
 
+def _is_oom_error(error_msg: str) -> bool:
+    msg = error_msg.lower()
+    return (
+        "out of device memory" in msg
+        or "failed to allocate" in msg
+        or "cudaerrormemoryallocation" in msg
+    )
+
+
 def parse_log(path: Path, default_gpus_per_node: int = DEFAULT_GPUS_PER_NODE) -> RunRecord:
     text = path.read_text(errors="replace")
     fname = path.name
@@ -212,10 +221,15 @@ def parse_log(path: Path, default_gpus_per_node: int = DEFAULT_GPUS_PER_NODE) ->
         used_phase = "prod"
     elif len(loop_matches) == 1:
         eq_steps = int(loop_matches[0][2])
-        status = "eq_only" if not err_lines else "error"
+        if _is_oom_error(error_msg):
+            status = "oom"
+        elif err_lines:
+            status = "error"
+        else:
+            status = "eq_only"
         used_phase = "eq"
     else:
-        if "out of device memory" in error_msg.lower():
+        if _is_oom_error(error_msg):
             status = "oom"
         elif err_lines:
             status = "error"

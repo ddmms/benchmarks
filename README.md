@@ -27,7 +27,8 @@ mace-benchmark/
 │       ├── diamond/              # 64-atom C cell
 │       ├── nacl/                 # 8-atom NaCl cell
 │       ├── water/                # 192-atom (64 H2O) liquid water box
-│       └── uio66/                # 456-atom UiO-66 MOF cell
+│       ├── uio66/                # 456-atom UiO-66 MOF cell
+│       └── template/             # Blank system.env for onboarding a new system
 ├── scripts/
 │   ├── new_benchmark.py          # Scaffolds a run folder from templates/
 │   └── analyze_logs.py           # Parses log-* files into CSV, Markdown, plots & PDF
@@ -95,5 +96,5 @@ Pass `--render-pdf` to compile `summary.qmd` to PDF via Quarto/Typst.
 ## Adding a New Cluster or System
 
 - **New cluster**: copy `templates/machines/template.env` to `templates/machines/<cluster>.env` and fill in `LMP_DIR`, Kokkos/CUDA architecture flags, module loads, and `launch_lmp`.
-- **New system**: create `templates/systems/<name>/` with your `.data` file and a `system.env` (following `templates/systems/diamond/system.env`).
+- **New system**: create `templates/systems/<name>/` with your `.data` file and copy `templates/systems/template/system.env` to `templates/systems/<name>/system.env`.
 - **New benchmark code** (e.g., `janus-md` or `lammps-mace`): add a sibling directory under `templates/<code-name>/`.

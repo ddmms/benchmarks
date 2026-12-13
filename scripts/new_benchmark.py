@@ -57,7 +57,7 @@ def available_machines() -> list[str]:
 def available_systems() -> list[str]:
     return sorted(
         p.name for p in SYSTEMS_DIR.iterdir()
-        if p.is_dir() and (p / "system.env").is_file()
+        if p.is_dir() and p.name != "template" and (p / "system.env").is_file()
     )
 
 
@@ -158,7 +158,7 @@ def main() -> None:
 
     system_dir = SYSTEMS_DIR / args.system
     system_env = system_dir / "system.env"
-    if not system_env.is_file():
+    if args.system == "template" or not system_env.is_file():
         raise SystemExit(f"Unknown system '{args.system}'. Available: {', '.join(available_systems())}")
 
     machine_meta = parse_env_file(machine_env)

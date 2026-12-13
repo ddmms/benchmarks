@@ -543,17 +543,19 @@ def get_system_color(system_key: str, all_systems: list[tuple[str, str]]) -> str
 
 
 def get_model_style(model_label: str, all_models: list[str]) -> dict[str, str]:
-    for fam, style in MODEL_STYLES.items():
-        if model_label.startswith(fam):
-            return dict(style)
     idx = all_models.index(model_label) if model_label in all_models else 0
-    markers = ["o", "s", "^", "D", "v", "P"]
+    markers = ["o", "s", "^", "D", "v", "P", "*", "X"]
     lss = ["-", "--", "-.", ":"]
     palette = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b"]
+    color = palette[idx % len(palette)]
+    for fam, style in MODEL_STYLES.items():
+        if model_label.startswith(fam):
+            color = style["color"]
+            break
     return {
         "ls": lss[idx % len(lss)],
         "marker": markers[idx % len(markers)],
-        "color": palette[idx % len(palette)],
+        "color": color,
     }
 
 
@@ -740,12 +742,17 @@ def make_plots(
     if not key_gpus and all_gpu_counts:
         key_gpus = all_gpu_counts[:3]
 
+    gpu_markers = ["o", "s", "^", "D", "v", "P", "*", "X"]
+    gpu_lss = ["-", "--", ":", "-."]
     gpu_style = {
-        1: {"ls": "-", "marker": "o", "alpha": 0.92, "lw": 1.9},
-        single_node_max or 4: {"ls": "--", "marker": "s", "alpha": 0.92, "lw": 1.9},
+        g: {
+            "ls": gpu_lss[i % len(gpu_lss)],
+            "marker": gpu_markers[i % len(gpu_markers)],
+            "alpha": 0.92,
+            "lw": 1.9,
+        }
+        for i, g in enumerate(key_gpus)
     }
-    for g in multi_node_gpus:
-        gpu_style[g] = {"ls": ":", "marker": "^", "alpha": 0.92, "lw": 2.0}
 
     model_palette = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b"]
     m_colors = {m: model_palette[i % len(model_palette)] for i, m in enumerate(models)}
@@ -998,8 +1005,8 @@ def make_plots(
         nrows, ncols, figsize=(6.3 * ncols, 4.3 * nrows), squeeze=False
     )
     axes_flat = axes.ravel()
-    tier_lss = ["-", "--", "-."]
-    tier_markers = ["o", "s", "^"]
+    tier_lss = ["-", "--", "-.", ":"]
+    tier_markers = ["o", "s", "^", "D", "v", "P"]
 
     for idx, (s_key, s_label) in enumerate(systems):
         ax = axes_flat[idx]
@@ -2608,6 +2615,62 @@ def write_interactive_html(
     const DASH_SVG = {{ "-": "", "--": "6,4", "-.": "7,3,2,3", ":": "2,3" }};
     const DASH_VL = {{ "-": [1, 0], "--": [6, 4], "-.": [7, 3, 2, 3], ":": [2, 3] }};
     const SHAPE_VL = {{ "o": "circle", "s": "square", "^": "triangle-up", "D": "diamond", "v": "triangle-down", "P": "cross", "*": "star", "X": "cross" }};
+    const SHAPE_PALETTE = ["circle", "square", "triangle-up", "diamond", "triangle-down", "cross", "triangle-right", "triangle-left"];
+
+    function assignShapesByColor(domain, colorOf) {{
+      const colorCounts = new Map();
+      return domain.map(item => {{
+        const col = colorOf(item) || "#1f77b4";
+        const idx = colorCounts.get(col) || 0;
+        colorCounts.set(col, idx + 1);
+        return SHAPE_PALETTE[idx % SHAPE_PALETTE.length];
+      }});
+    }}
+
+    function svgMarker(shape, cx, cy, r, fill) {{
+      const x = Number(cx), y = Number(cy);
+      const xS = x.toFixed(1), yS = y.toFixed(1);
+      const common = `fill="${{fill}}" stroke="#fff" stroke-width="0.9"`;
+      switch (shape) {{
+        case "square": {{
+          const s = (r * 1.75).toFixed(1);
+          const ox = (x - r * 0.875).toFixed(1), oy = (y - r * 0.875).toFixed(1);
+          return `<rect x="${{ox}}" y="${{oy}}" width="${{s}}" height="${{s}}" ${{common}} />`;
+        }}
+        case "triangle-up": {{
+          const pts = `${{xS}},${{(y - r * 1.15).toFixed(1)}} ${{(x + r * 1.05).toFixed(1)}},${{(y + r * 0.9).toFixed(1)}} ${{(x - r * 1.05).toFixed(1)}},${{(y + r * 0.9).toFixed(1)}}`;
+          return `<polygon points="${{pts}}" ${{common}} />`;
+        }}
+        case "triangle-down": {{
+          const pts = `${{xS}},${{(y + r * 1.15).toFixed(1)}} ${{(x + r * 1.05).toFixed(1)}},${{(y - r * 0.9).toFixed(1)}} ${{(x - r * 1.05).toFixed(1)}},${{(y - r * 0.9).toFixed(1)}}`;
+          return `<polygon points="${{pts}}" ${{common}} />`;
+        }}
+        case "triangle-right": {{
+          const pts = `${{(x + r * 1.15).toFixed(1)}},${{yS}} ${{(x - r * 0.9).toFixed(1)}},${{(y - r * 1.05).toFixed(1)}} ${{(x - r * 0.9).toFixed(1)}},${{(y + r * 1.05).toFixed(1)}}`;
+          return `<polygon points="${{pts}}" ${{common}} />`;
+        }}
+        case "triangle-left": {{
+          const pts = `${{(x - r * 1.15).toFixed(1)}},${{yS}} ${{(x + r * 0.9).toFixed(1)}},${{(y - r * 1.05).toFixed(1)}} ${{(x + r * 0.9).toFixed(1)}},${{(y + r * 1.05).toFixed(1)}}`;
+          return `<polygon points="${{pts}}" ${{common}} />`;
+        }}
+        case "diamond": {{
+          const d = r * 1.2;
+          const pts = `${{xS}},${{(y - d).toFixed(1)}} ${{(x + d).toFixed(1)}},${{yS}} ${{xS}},${{(y + d).toFixed(1)}} ${{(x - d).toFixed(1)}},${{yS}}`;
+          return `<polygon points="${{pts}}" ${{common}} />`;
+        }}
+        case "cross": {{
+          const a = (r * 0.38).toFixed(1), b = (r * 1.1).toFixed(1);
+          const x1 = (x - Number(b)).toFixed(1), x2 = (x - Number(a)).toFixed(1);
+          const x3 = (x + Number(a)).toFixed(1), x4 = (x + Number(b)).toFixed(1);
+          const y1 = (y - Number(b)).toFixed(1), y2 = (y - Number(a)).toFixed(1);
+          const y3 = (y + Number(a)).toFixed(1), y4 = (y + Number(b)).toFixed(1);
+          const d = `M${{x2}},${{y1}} H${{x3}} V${{y2}} H${{x4}} V${{y3}} H${{x3}} V${{y4}} H${{x2}} V${{y3}} H${{x1}} V${{y2}} H${{x2}} Z`;
+          return `<path d="${{d}}" ${{common}} />`;
+        }}
+        default:
+          return `<circle cx="${{xS}}" cy="${{yS}}" r="${{r.toFixed(1)}}" ${{common}} />`;
+      }}
+    }}
 
     const fmtNum = (v, d = 3) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toLocaleString(undefined, {{ minimumFractionDigits: d, maximumFractionDigits: d }});
     const fmtInt = (v) => (v === null || v === undefined) ? "—" : Number(v).toLocaleString();
@@ -2744,14 +2807,14 @@ def write_interactive_html(
             const cx = mapX(p.x).toFixed(1), cy = mapY(p.y).toFixed(1);
             const idx = pointMeta.length;
             pointMeta.push({{ cx, cy, color: s.color, tip: p.tip }});
-            svgParts.push(`<circle cx="${{cx}}" cy="${{cy}}" r="4" fill="${{s.color}}" stroke="#fff" stroke-width="1" />`);
+            svgParts.push(svgMarker(s.shape || "circle", cx, cy, 4.2, s.color));
             svgParts.push(`<circle class="svg-hit" data-idx="${{idx}}" cx="${{cx}}" cy="${{cy}}" r="10" fill="transparent" style="cursor:pointer;" />`);
           }});
         }});
         svgParts.push(`<circle id="${{containerId}}-ring" cx="-50" cy="-50" r="7" fill="none" stroke="#0f172a" stroke-width="2" style="pointer-events:none;display:none;" />`);
         svgParts.push(`</svg>`);
 
-        const legHtml = validSeries.map(s => `<span class="svg-leg-item${{hidden.has(s.name) ? " off" : ""}}" data-series="${{escHtml(s.name)}}"><span class="svg-leg-swatch" style="background:${{s.color}};"></span>${{escHtml(s.name)}}</span>`).join("");
+        const legHtml = validSeries.map(s => `<span class="svg-leg-item${{hidden.has(s.name) ? " off" : ""}}" data-series="${{escHtml(s.name)}}"><svg width="14" height="14" viewBox="0 0 14 14" style="flex-shrink:0;">${{svgMarker(s.shape || "circle", 7, 7, 4.4, s.color)}}</svg>${{escHtml(s.name)}}</span>`).join("");
         el.innerHTML = `<div class="svg-chart-wrap"><div class="svg-legend">${{legHtml}}</div>${{svgParts.join("")}}</div>`;
 
         el.querySelectorAll(".svg-leg-item").forEach(item => {{
@@ -2903,6 +2966,8 @@ def write_interactive_html(
       const seriesDomain = [...new Set(rows.map(r => r.series))];
       const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
+      const seriesShapes = assignShapesByColor(seriesDomain, s => rows.find(r => r.series === s).color_val);
+      const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
       const tooltipFields = [
         {{ field: "system_label", type: "nominal", title: "System" }},
         {{ field: "model_label", type: "nominal", title: "Model" }},
@@ -2928,14 +2993,14 @@ def write_interactive_html(
             encoding: {{
               x: {{ field: "x_val", type: "quantitative", title: xKey === "atoms" ? "Number of Atoms" : "Atoms / GPU", scale: {{ type: xType }} }},
               y: {{ field: "y_val", type: "quantitative", title: Y_TITLES[yKey] || yKey, scale: {{ type: yType, zero: yType === "linear" }} }},
-              color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: {{ orient: "bottom", columns: 3, title: null }} }},
+              color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: null }},
               strokeDash: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesDashes }}, legend: null }},
               order: {{ field: "x_val", type: "quantitative" }},
               opacity: {{ condition: {{ param: "series_sel", value: 0.92 }}, value: 0.14 }},
             }},
           }},
           {{
-            mark: {{ type: "point", filled: true, size: 52 }},
+            mark: {{ type: "point", filled: true, size: 62 }},
             params: [
               {{ name: "grid", select: "interval", bind: "scales" }},
               {{ name: "series_sel", select: {{ type: "point", fields: ["series"] }}, bind: "legend" }},
@@ -2943,19 +3008,22 @@ def write_interactive_html(
             encoding: {{
               x: {{ field: "x_val", type: "quantitative", scale: {{ type: xType }} }},
               y: {{ field: "y_val", type: "quantitative", scale: {{ type: yType, zero: yType === "linear" }} }},
-              color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }} }},
+              color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: {{ orient: "bottom", columns: 3, title: null }} }},
+              shape: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesShapes }}, legend: {{ orient: "bottom", columns: 3, title: null }} }},
               opacity: {{ condition: {{ param: "series_sel", value: 1.0 }}, value: 0.15 }},
               tooltip: tooltipFields,
             }},
           }},
         ],
+        _shapeBySeries: shapeBySeries,
       }};
     }}
 
     function renderExplorer() {{
       const spec = buildExplorerSpec();
       if (HAS_VEGA) {{
-        embedVega("chart-explorer", spec);
+        const {{ _shapeBySeries, ...cleanSpec }} = spec;
+        embedVega("chart-explorer", cleanSpec);
         return;
       }}
       const yKey = document.getElementById("exp-y").value;
@@ -2972,6 +3040,7 @@ def write_interactive_html(
           name,
           color: arr[0].color_val,
           dash: DASH_SVG[arr[0].dash_key] || "",
+          shape: spec._shapeBySeries[name] || "circle",
           points: arr.map(r => ({{
             x: r.x_val,
             y: r.y_val,
@@ -3121,6 +3190,8 @@ def write_interactive_html(
       const seriesDomain = [...new Set(rows.map(r => r.series))];
       const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
+      const seriesShapes = assignShapesByColor(seriesDomain, s => rows.find(r => r.series === s).color_val);
+      const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
       const yTitle = metric === "efficiency_pct" ? "Parallel Efficiency (%)" : "Speedup (x)";
 
       const layers = [];
@@ -3137,13 +3208,13 @@ def write_interactive_html(
           encoding: {{
             x: {{ field: "gpus", type: "quantitative", title: "Number of GPUs", axis: {{ values: sortedG, format: "d" }} }},
             y: {{ field: "y_val", type: "quantitative", title: yTitle, scale: {{ zero: true }} }},
-            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: {{ orient: "bottom", columns: 2, title: null }} }},
+            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: null }},
             strokeDash: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesDashes }}, legend: null }},
             opacity: {{ condition: {{ param: "strong_sel", value: 0.92 }}, value: 0.15 }},
           }},
         }},
         {{
-          mark: {{ type: "point", filled: true, size: 65 }},
+          mark: {{ type: "point", filled: true, size: 68 }},
           params: [
             {{ name: "strong_zoom", select: "interval", bind: "scales" }},
             {{ name: "strong_sel", select: {{ type: "point", fields: ["series"] }}, bind: "legend" }},
@@ -3151,7 +3222,8 @@ def write_interactive_html(
           encoding: {{
             x: {{ field: "gpus", type: "quantitative" }},
             y: {{ field: "y_val", type: "quantitative" }},
-            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }} }},
+            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: {{ orient: "bottom", columns: 2, title: null }} }},
+            shape: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesShapes }}, legend: {{ orient: "bottom", columns: 2, title: null }} }},
             opacity: {{ condition: {{ param: "strong_sel", value: 1.0 }}, value: 0.15 }},
             tooltip: [
               {{ field: "model_label", type: "nominal", title: "Model" }},
@@ -3176,6 +3248,7 @@ def write_interactive_html(
         _sortedG: sortedG,
         _yTitle: yTitle,
         _metric: metric,
+        _shapeBySeries: shapeBySeries,
       }};
     }}
 
@@ -3183,7 +3256,7 @@ def write_interactive_html(
       const spec = buildStrongSpec();
       if (HAS_VEGA) {{
         const cleanSpec = {{ ...spec }};
-        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric;
+        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries;
         embedVega("chart-strong", cleanSpec);
         return;
       }}
@@ -3196,6 +3269,7 @@ def write_interactive_html(
         name,
         color: arr[0].color_val,
         dash: DASH_SVG[arr[0].dash_key] || "",
+        shape: spec._shapeBySeries[name] || "circle",
         points: arr.map(r => ({{
           x: r.gpus,
           y: r.y_val,
@@ -3244,6 +3318,8 @@ def write_interactive_html(
       const seriesDomain = [...new Set(rows.map(r => r.series))];
       const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
+      const seriesShapes = assignShapesByColor(seriesDomain, s => rows.find(r => r.series === s).color_val);
+      const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
       const yTitle = metric === "weak_eff_pct" ? "Weak-Scaling Efficiency (%)" : "Simulation Speed (million steps / day)";
 
       const layers = [];
@@ -3260,13 +3336,13 @@ def write_interactive_html(
           encoding: {{
             x: {{ field: "gpus", type: "quantitative", title: "Number of GPUs", axis: {{ values: sortedG, format: "d" }} }},
             y: {{ field: "y_val", type: "quantitative", title: yTitle, scale: {{ zero: true }} }},
-            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: {{ orient: "bottom", columns: 2, title: null }} }},
+            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: null }},
             strokeDash: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesDashes }}, legend: null }},
             opacity: {{ condition: {{ param: "weak_sel", value: 0.92 }}, value: 0.15 }},
           }},
         }},
         {{
-          mark: {{ type: "point", shape: "square", filled: true, size: 65 }},
+          mark: {{ type: "point", filled: true, size: 68 }},
           params: [
             {{ name: "weak_zoom", select: "interval", bind: "scales" }},
             {{ name: "weak_sel", select: {{ type: "point", fields: ["series"] }}, bind: "legend" }},
@@ -3274,7 +3350,8 @@ def write_interactive_html(
           encoding: {{
             x: {{ field: "gpus", type: "quantitative" }},
             y: {{ field: "y_val", type: "quantitative" }},
-            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }} }},
+            color: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesColors }}, legend: {{ orient: "bottom", columns: 2, title: null }} }},
+            shape: {{ field: "series", type: "nominal", scale: {{ domain: seriesDomain, range: seriesShapes }}, legend: {{ orient: "bottom", columns: 2, title: null }} }},
             opacity: {{ condition: {{ param: "weak_sel", value: 1.0 }}, value: 0.15 }},
             tooltip: [
               {{ field: "model_label", type: "nominal", title: "Model" }},
@@ -3299,6 +3376,7 @@ def write_interactive_html(
         _sortedG: sortedG,
         _yTitle: yTitle,
         _metric: metric,
+        _shapeBySeries: shapeBySeries,
       }};
     }}
 
@@ -3306,7 +3384,7 @@ def write_interactive_html(
       const spec = buildWeakSpec();
       if (HAS_VEGA) {{
         const cleanSpec = {{ ...spec }};
-        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric;
+        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries;
         embedVega("chart-weak", cleanSpec);
         return;
       }}
@@ -3319,6 +3397,7 @@ def write_interactive_html(
         name,
         color: arr[0].color_val,
         dash: DASH_SVG[arr[0].dash_key] || "",
+        shape: spec._shapeBySeries[name] || "circle",
         points: arr.map(r => ({{
           x: r.gpus,
           y: r.y_val,
@@ -3364,6 +3443,7 @@ def write_interactive_html(
       const mGpus = [...new Set(rows.map(r => r.gpus))].sort((a, b) => a - b);
       const gpuDomain = mGpus.map(g => `${{g}}G`);
       const gpuColors = mGpus.map((_, i) => GPU_PALETTE[i % GPU_PALETTE.length]);
+      const gpuShapes = mGpus.map((_, i) => SHAPE_PALETTE[(i + Math.floor(i / GPU_PALETTE.length)) % SHAPE_PALETTE.length]);
       const tooltipFields = [
         {{ field: "model_label", type: "nominal", title: "Model" }},
         {{ field: "gpu_label", type: "nominal", title: "GPUs" }},
@@ -3389,13 +3469,13 @@ def write_interactive_html(
             encoding: {{
               x: {{ field: "atoms", type: "quantitative", title: "Number of Atoms", scale: {{ type: "log" }} }},
               y: {{ field: "msteps_per_day", type: "quantitative", title: "Simulation Speed (million steps / day)", scale: {{ type: "log" }} }},
-              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }}, legend: {{ orient: "top", title: null }} }},
+              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }}, legend: null }},
               order: {{ field: "atoms", type: "quantitative" }},
               opacity: {{ condition: {{ param: "gpu_sel", value: 0.92 }}, value: 0.14 }},
             }},
           }},
           {{
-            mark: {{ type: "point", filled: true, size: 55 }},
+            mark: {{ type: "point", filled: true, size: 62 }},
             params: [
               {{ name: "sp_zoom", select: "interval", bind: "scales" }},
               {{ name: "gpu_sel", select: {{ type: "point", fields: ["gpu_label"] }}, bind: "legend" }},
@@ -3403,7 +3483,8 @@ def write_interactive_html(
             encoding: {{
               x: {{ field: "atoms", type: "quantitative", scale: {{ type: "log" }} }},
               y: {{ field: "msteps_per_day", type: "quantitative", scale: {{ type: "log" }} }},
-              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }} }},
+              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }}, legend: {{ orient: "top", title: null }} }},
+              shape: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuShapes }}, legend: {{ orient: "top", title: null }} }},
               opacity: {{ condition: {{ param: "gpu_sel", value: 1.0 }}, value: 0.15 }},
               tooltip: tooltipFields,
             }},
@@ -3423,13 +3504,13 @@ def write_interactive_html(
             encoding: {{
               x: {{ field: "atoms_per_gpu", type: "quantitative", title: "Atoms / GPU", scale: {{ type: "log" }} }},
               y: {{ field: "katom_step_per_s_per_gpu", type: "quantitative", title: "Per-GPU Throughput (katom-step / s / GPU)", scale: {{ zero: true }} }},
-              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }}, legend: {{ orient: "top", title: null }} }},
+              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }}, legend: null }},
               order: {{ field: "atoms_per_gpu", type: "quantitative" }},
               opacity: {{ condition: {{ param: "sat_sel", value: 0.92 }}, value: 0.14 }},
             }},
           }},
           {{
-            mark: {{ type: "point", filled: true, size: 55 }},
+            mark: {{ type: "point", filled: true, size: 62 }},
             params: [
               {{ name: "sat_zoom", select: "interval", bind: "scales" }},
               {{ name: "sat_sel", select: {{ type: "point", fields: ["gpu_label"] }}, bind: "legend" }},
@@ -3437,7 +3518,8 @@ def write_interactive_html(
             encoding: {{
               x: {{ field: "atoms_per_gpu", type: "quantitative", scale: {{ type: "log" }} }},
               y: {{ field: "katom_step_per_s_per_gpu", type: "quantitative", scale: {{ zero: true }} }},
-              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }} }},
+              color: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuColors }}, legend: {{ orient: "top", title: null }} }},
+              shape: {{ field: "gpu_label", type: "nominal", scale: {{ domain: gpuDomain, range: gpuShapes }}, legend: {{ orient: "top", title: null }} }},
               opacity: {{ condition: {{ param: "sat_sel", value: 1.0 }}, value: 0.15 }},
               tooltip: tooltipFields,
             }},
@@ -3445,7 +3527,7 @@ def write_interactive_html(
         ],
       }};
 
-      return {{ rows, mGpus, speedSpec, satSpec }};
+      return {{ rows, mGpus, gpuShapes, speedSpec, satSpec }};
     }}
 
     function renderSystemTab() {{
@@ -3455,7 +3537,7 @@ def write_interactive_html(
       container.innerHTML = "";
 
       DATA.models.forEach(m => {{
-        const {{ rows, mGpus, speedSpec, satSpec }} = buildSystemModelSpecs(sk, m);
+        const {{ rows, mGpus, gpuShapes, speedSpec, satSpec }} = buildSystemModelSpecs(sk, m);
         if (!rows.length) return;
 
         const heading = document.createElement("h3");
@@ -3484,6 +3566,7 @@ def write_interactive_html(
             return {{
               name: `${{g}}G`,
               color: GPU_PALETTE[gIdx % GPU_PALETTE.length],
+              shape: gpuShapes[gIdx] || "circle",
               points: sub.map(r => ({{
                 x: r.atoms,
                 y: r.msteps_per_day,
@@ -3496,6 +3579,7 @@ def write_interactive_html(
             return {{
               name: `${{g}}G`,
               color: GPU_PALETTE[gIdx % GPU_PALETTE.length],
+              shape: gpuShapes[gIdx] || "circle",
               points: sub.map(r => ({{
                 x: r.atoms_per_gpu,
                 y: r.katom_step_per_s_per_gpu,

@@ -19,7 +19,7 @@ replicate       ${repx} ${repy} ${repz}
 
 {{MASS_BLOCK}}
 
-pair_style      symmetrix/mace/foundation
+pair_style      {{PAIR_STYLE}}
 pair_coeff      * * {{MODEL_JSON}} {{ELEMENTS}}
 
 variable        DT equal {{DT}}

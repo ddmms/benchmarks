@@ -69,6 +69,7 @@ EXTRA_PALETTE: list[str] = ["#d62728", "#8c564b", "#e377c2", "#17becf", "#7f7f7f
 MODEL_STYLES: dict[str, dict[str, str]] = {
     "MACE-MP-0b3": {"ls": "-", "marker": "o", "color": "#1f77b4"},
     "MACE-MH-1": {"ls": "--", "marker": "s", "color": "#d62728"},
+    "MACE-POLAR": {"ls": "-.", "marker": "^", "color": "#2ca02c"},
 }
 
 
@@ -181,6 +182,30 @@ def parse_model_info(model_raw: str, run_dir_name: str) -> tuple[str, str, str]:
 
     if "mace-mp-0b3" in stem or "-0b3-" in stem or stem.endswith("-0b3"):
         return "MACE-MP-0b3", "MACE-MP-0b3", ""
+
+    m_polar = re.search(r"(?:mace-)?polar(?:[-_](\d+)(?:[-_]([a-z0-9]+))?)?", stem, re.I)
+    if m_polar and "polar" in stem.lower():
+        ver = m_polar.group(1)
+        size = (m_polar.group(2) or "").upper()
+        if ver and size and size not in ("H", "C", "O", "NA", "CL", "ZR", "1", "8"):
+            family = f"MACE-POLAR-{ver}"
+            return f"{family}-{size}", family, size
+        if ver:
+            family = f"MACE-POLAR-{ver}"
+            return family, family, ""
+        return "MACE-POLAR", "MACE-POLAR", ""
+
+    m_dir_polar = re.search(r"polar(?:[-_](\d+)(?:[-_]([a-z0-9]+?))?)?(?:-(?:h100|a100|gpu|b200))?$", run_dir_name, re.I)
+    if m_dir_polar and "polar" in run_dir_name.lower():
+        ver = m_dir_polar.group(1)
+        size = (m_dir_polar.group(2) or "").upper()
+        if ver and size:
+            family = f"MACE-POLAR-{ver}"
+            return f"{family}-{size}", family, size
+        if ver:
+            family = f"MACE-POLAR-{ver}"
+            return family, family, ""
+        return "MACE-POLAR", "MACE-POLAR", ""
 
     m_mh = re.search(r"mace-mh-(\d+)-([a-z0-9_]+)", stem, re.I)
     if m_mh:
@@ -522,15 +547,18 @@ def ordered_systems(records: list[EnrichedRecord]) -> list[tuple[str, str]]:
 
 
 def ordered_models(records: list[EnrichedRecord]) -> list[str]:
-    """Sort model labels placing MACE-MP-0b3 before MACE-MH-1 variants."""
+    """Sort model labels placing MACE-MP-0b3, MACE-MH-1, then MACE-POLAR variants."""
     labels = sorted({r.model_label for r in records})
 
     def _key(lbl: str) -> tuple[int, str]:
-        if "0b3" in lbl.lower():
+        low = lbl.lower()
+        if "0b3" in low:
             return (0, lbl)
-        if "mh-1" in lbl.lower():
+        if "mh-1" in low:
             return (1, lbl)
-        return (2, lbl)
+        if "polar" in low:
+            return (2, lbl)
+        return (3, lbl)
 
     return sorted(labels, key=_key)
 
@@ -1379,9 +1407,17 @@ def _build_report_lines(
 
     # Cross-model speedup highlights
     ratios_by_sys: dict[str, list[float]] = defaultdict(list)
+    comp_pairs: set[tuple[str, str]] = set()
     for row in comp_rows:
         if row["speedup_vs_model"] is not None and row["atoms"] >= 4000:
             ratios_by_sys[row["system_label"]].append(row["speedup_vs_model"])
+        if row["speedup_vs_model"] is not None:
+            comp_pairs.add((row["baseline_model"], row["model_label"]))
+    comp_desc = (
+        f"{next(iter(comp_pairs))[0]} vs. {' / '.join(sorted({m for _, m in comp_pairs}))}"
+        if comp_pairs
+        else "Baseline vs. Compared"
+    )
     if ratios_by_sys:
         all_ratios = [v for vals in ratios_by_sys.values() for v in vals]
         per_sys_str = "; ".join(
@@ -1389,7 +1425,7 @@ def _build_report_lines(
             for sl, vals in ratios_by_sys.items()
         )
         lines.append(
-            f"- **Model speedup (`MACE-MP-0b3` vs. `MACE-MH-1` for >=4k atoms):** "
+            f"- **Model speedup (`{comp_desc}` for >=4k atoms):** "
             f"overall **{min(all_ratios):.2f}x–{max(all_ratios):.2f}x** faster ({per_sys_str})."
         )
 
@@ -1513,25 +1549,33 @@ def _build_report_lines(
     lines.append("")
 
     if ratios_by_sys:
-        lines.append("### Cross-Model Speedup Summary (`MACE-MP-0b3` vs. `MACE-MH-1`)\n")
-        lines.append("| System | Matched Pairs | Speedup Range (1k–2k atoms) | Speedup Range (>=4k atoms) | Median Speedup (>=4k atoms) |")
-        lines.append("|---|---:|---:|---:|---:|")
+        lines.append(f"### Cross-Model Speedup Summary (`{comp_desc}`)\n")
+        lines.append("| System | Baseline vs. Model | Matched Pairs | Speedup Range (1k–2k atoms) | Speedup Range (>=4k atoms) | Median Speedup (>=4k atoms) |")
+        lines.append("|---|---|---:|---:|---:|---:|")
         for sk, sl in systems:
-            small_r = [
-                row["speedup_vs_model"] for row in comp_rows
-                if row["system_key"] == sk and row["speedup_vs_model"] is not None and row["atoms"] < 4000
-            ]
-            large_r = sorted(
-                row["speedup_vs_model"] for row in comp_rows
-                if row["system_key"] == sk and row["speedup_vs_model"] is not None and row["atoms"] >= 4000
-            )
-            matched_n = len(small_r) + len(large_r)
-            if matched_n == 0:
-                continue
-            small_s = f"{min(small_r):.2f}x–{max(small_r):.2f}x" if small_r else "—"
-            large_s = f"{min(large_r):.2f}x–{max(large_r):.2f}x" if large_r else "—"
-            med_s = f"{large_r[len(large_r)//2]:.2f}x" if large_r else "—"
-            lines.append(f"| {sl} | {matched_n} | {small_s} | {large_s} | {med_s} |")
+            pair_keys = sorted({
+                (row["baseline_model"], row["model_label"])
+                for row in comp_rows
+                if row["system_key"] == sk and row["speedup_vs_model"] is not None
+            })
+            for base_m, cmp_m in pair_keys:
+                small_r = [
+                    row["speedup_vs_model"] for row in comp_rows
+                    if row["system_key"] == sk and row["baseline_model"] == base_m and row["model_label"] == cmp_m
+                    and row["speedup_vs_model"] is not None and row["atoms"] < 4000
+                ]
+                large_r = sorted(
+                    row["speedup_vs_model"] for row in comp_rows
+                    if row["system_key"] == sk and row["baseline_model"] == base_m and row["model_label"] == cmp_m
+                    and row["speedup_vs_model"] is not None and row["atoms"] >= 4000
+                )
+                matched_n = len(small_r) + len(large_r)
+                if matched_n == 0:
+                    continue
+                small_s = f"{min(small_r):.2f}x–{max(small_r):.2f}x" if small_r else "—"
+                large_s = f"{min(large_r):.2f}x–{max(large_r):.2f}x" if large_r else "—"
+                med_s = f"{large_r[len(large_r)//2]:.2f}x" if large_r else "—"
+                lines.append(f"| {sl} | `{base_m}` vs. `{cmp_m}` | {matched_n} | {small_s} | {large_s} | {med_s} |")
         lines.append("")
 
     # Embed general figures
@@ -1861,9 +1905,17 @@ def write_interactive_html(
 
     best = max(completed, key=lambda r: r.katom_step_per_s or 0.0) if completed else None
     ratios_by_sys: dict[str, list[float]] = defaultdict(list)
+    comp_pairs: set[tuple[str, str]] = set()
     for row in comp_rows:
         if row["speedup_vs_model"] is not None and row["atoms"] >= 4000:
             ratios_by_sys[row["system_label"]].append(row["speedup_vs_model"])
+        if row["speedup_vs_model"] is not None:
+            comp_pairs.add((row["baseline_model"], row["model_label"]))
+    comp_desc = (
+        f"{next(iter(comp_pairs))[0]} vs. {' / '.join(sorted({m for _, m in comp_pairs}))}"
+        if comp_pairs
+        else "Baseline vs. Compared"
+    )
     all_ratios = [v for vals in ratios_by_sys.values() for v in vals]
 
     payload = _build_html_payload(
@@ -1901,7 +1953,7 @@ def write_interactive_html(
     )
     if all_ratios:
         speedup_val = f"{min(all_ratios):.2f}x – {max(all_ratios):.2f}x"
-        speedup_sub = "MACE-MP-0b3 vs. MACE-MH-1 (>=4k atoms)"
+        speedup_sub = f"{comp_desc} (>=4k atoms)"
     else:
         speedup_val = f"{len(models)} model" + ("s" if len(models) != 1 else "")
         speedup_sub = ", ".join(models)
@@ -1981,30 +2033,39 @@ def write_interactive_html(
     if ratios_by_sys:
         sp_rows = []
         for sk, sl in systems:
-            small_r = [
-                row["speedup_vs_model"] for row in comp_rows
-                if row["system_key"] == sk and row["speedup_vs_model"] is not None and row["atoms"] < 4000
-            ]
-            large_r = sorted(
-                row["speedup_vs_model"] for row in comp_rows
-                if row["system_key"] == sk and row["speedup_vs_model"] is not None and row["atoms"] >= 4000
-            )
-            matched_n = len(small_r) + len(large_r)
-            if matched_n == 0:
-                continue
-            small_s = f"{min(small_r):.2f}x – {max(small_r):.2f}x" if small_r else "—"
-            large_s = f"{min(large_r):.2f}x – {max(large_r):.2f}x" if large_r else "—"
-            med_s = f"{large_r[len(large_r)//2]:.2f}x" if large_r else "—"
-            sp_rows.append(
-                f"<tr><td><strong>{esc(sl)}</strong></td><td class='num'>{matched_n}</td>"
-                f"<td class='num'>{small_s}</td><td class='num'>{large_s}</td><td class='num'>{med_s}</td></tr>"
-            )
+            pair_keys = sorted({
+                (row["baseline_model"], row["model_label"])
+                for row in comp_rows
+                if row["system_key"] == sk and row["speedup_vs_model"] is not None
+            })
+            for base_m, cmp_m in pair_keys:
+                small_r = [
+                    row["speedup_vs_model"] for row in comp_rows
+                    if row["system_key"] == sk and row["baseline_model"] == base_m and row["model_label"] == cmp_m
+                    and row["speedup_vs_model"] is not None and row["atoms"] < 4000
+                ]
+                large_r = sorted(
+                    row["speedup_vs_model"] for row in comp_rows
+                    if row["system_key"] == sk and row["baseline_model"] == base_m and row["model_label"] == cmp_m
+                    and row["speedup_vs_model"] is not None and row["atoms"] >= 4000
+                )
+                matched_n = len(small_r) + len(large_r)
+                if matched_n == 0:
+                    continue
+                small_s = f"{min(small_r):.2f}x – {max(small_r):.2f}x" if small_r else "—"
+                large_s = f"{min(large_r):.2f}x – {max(large_r):.2f}x" if large_r else "—"
+                med_s = f"{large_r[len(large_r)//2]:.2f}x" if large_r else "—"
+                sp_rows.append(
+                    f"<tr><td><strong>{esc(sl)}</strong></td><td><code>{esc(base_m)}</code> vs. <code>{esc(cmp_m)}</code></td>"
+                    f"<td class='num'>{matched_n}</td><td class='num'>{small_s}</td>"
+                    f"<td class='num'>{large_s}</td><td class='num'>{med_s}</td></tr>"
+                )
         if sp_rows:
             speedup_section_html = f"""
-      <h3>Cross-Model Speedup Summary (<code>MACE-MP-0b3</code> vs. <code>MACE-MH-1</code>)</h3>
+      <h3>Cross-Model Speedup Summary (<code>{esc(comp_desc)}</code>)</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>System</th><th class="num">Matched Pairs</th><th class="num">Speedup (1k–2k atoms)</th><th class="num">Speedup (&gt;=4k atoms)</th><th class="num">Median (&gt;=4k atoms)</th></tr></thead>
+          <thead><tr><th>System</th><th>Comparison</th><th class="num">Matched Pairs</th><th class="num">Speedup (1k–2k atoms)</th><th class="num">Speedup (&gt;=4k atoms)</th><th class="num">Median (&gt;=4k atoms)</th></tr></thead>
           <tbody>{''.join(sp_rows)}</tbody>
         </table>
       </div>"""
@@ -2029,7 +2090,7 @@ def write_interactive_html(
     if ratios_by_sys:
         per_sys_str = "; ".join(f"{esc(sl)}: {min(vals):.2f}x–{max(vals):.2f}x" for sl, vals in ratios_by_sys.items())
         findings_items.append(
-            f"<li><strong>Model speedup (<code>MACE-MP-0b3</code> vs. <code>MACE-MH-1</code>, &gt;=4k atoms):</strong> <strong>{min(all_ratios):.2f}x–{max(all_ratios):.2f}x</strong> faster ({per_sys_str}).</li>"
+            f"<li><strong>Model speedup (<code>{esc(comp_desc)}</code>, &gt;=4k atoms):</strong> <strong>{min(all_ratios):.2f}x–{max(all_ratios):.2f}x</strong> faster ({per_sys_str}).</li>"
         )
     if neigh_parts:
         findings_items.append(

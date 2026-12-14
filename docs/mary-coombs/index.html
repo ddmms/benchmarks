@@ -365,11 +365,11 @@
         <div class="kpi-card">
           <div class="kpi-label">Cross-Model Speedup</div>
           <div class="kpi-value">1.35x – 3.56x</div>
-          <div class="kpi-sub">MACE-MP-0b3 vs. MACE-MH-1 (&gt;=4k atoms)</div>
+          <div class="kpi-sub">MACE-MP-0b3 vs. MACE-MH-1 (omol) / MACE-MH-1 (r2scan) (&gt;=4k atoms)</div>
         </div>
       </div>
       <ul class="findings">
-        <li><strong>Scope discovered:</strong> <strong>8</strong> benchmark run suites across <strong>4</strong> systems (Diamond, NaCl, Water, UiO-66 (MOF)) and <strong>3</strong> model variants (MACE-MP-0b3, MACE-MH-1 (omol), MACE-MH-1 (r2scan)).</li><li><strong>Configurations parsed:</strong> 1055 deduplicated runs (1054 completed, 1 partial/incomplete); 4 GPUs/node (1G, 2G, 3G, 4G (1N), 8G (2N), 16G (4N)), 8 OpenMP threads/GPU.</li><li><strong>Peak aggregate throughput:</strong> <strong>9,155.0 katom-step/s</strong> (0.503 million steps/day) on <strong>Water</strong> with <strong>MACE-MP-0b3</strong> (<code>16x16x32</code>, 1,572,864 atoms, 16 GPUs (4 nodes)).</li><li><strong>Model speedup (<code>MACE-MP-0b3</code> vs. <code>MACE-MH-1</code>, &gt;=4k atoms):</strong> <strong>1.35x–3.56x</strong> faster (Diamond: 1.43x–1.71x; NaCl: 1.99x–3.56x; Water: 1.35x–2.03x; UiO-66 (MOF): 1.89x–2.53x).</li><li><strong>Neighbor-density impact (6.5 A cutoff):</strong> Diamond (~190 neighs/atom), NaCl (~55 neighs/atom), Water (~111 neighs/atom), UiO-66 (MOF) (~61 neighs/atom).</li><li><strong>Multi-node scaling:</strong> observed up to <strong>16 GPUs (4 nodes)</strong> on Water (MACE-MP-0b3), reaching 9,155.0 katom-step/s at 1,572,864 atoms.</li>
+        <li><strong>Scope discovered:</strong> <strong>8</strong> benchmark run suites across <strong>4</strong> systems (Diamond, NaCl, Water, UiO-66 (MOF)) and <strong>3</strong> model variants (MACE-MP-0b3, MACE-MH-1 (omol), MACE-MH-1 (r2scan)).</li><li><strong>Configurations parsed:</strong> 1055 deduplicated runs (1054 completed, 1 partial/incomplete); 4 GPUs/node (1G, 2G, 3G, 4G (1N), 8G (2N), 16G (4N)), 8 OpenMP threads/GPU.</li><li><strong>Peak aggregate throughput:</strong> <strong>9,155.0 katom-step/s</strong> (0.503 million steps/day) on <strong>Water</strong> with <strong>MACE-MP-0b3</strong> (<code>16x16x32</code>, 1,572,864 atoms, 16 GPUs (4 nodes)).</li><li><strong>Model speedup (<code>MACE-MP-0b3 vs. MACE-MH-1 (omol) / MACE-MH-1 (r2scan)</code>, &gt;=4k atoms):</strong> <strong>1.35x–3.56x</strong> faster (Diamond: 1.43x–1.71x; NaCl: 1.99x–3.56x; Water: 1.35x–2.03x; UiO-66 (MOF): 1.89x–2.53x).</li><li><strong>Neighbor-density impact (6.5 A cutoff):</strong> Diamond (~190 neighs/atom), NaCl (~55 neighs/atom), Water (~111 neighs/atom), UiO-66 (MOF) (~61 neighs/atom).</li><li><strong>Multi-node scaling:</strong> observed up to <strong>16 GPUs (4 nodes)</strong> on Water (MACE-MP-0b3), reaching 9,155.0 katom-step/s at 1,572,864 atoms.</li>
       </ul>
     </section>
 
@@ -451,11 +451,11 @@
         </table>
       </div>
       
-      <h3>Cross-Model Speedup Summary (<code>MACE-MP-0b3</code> vs. <code>MACE-MH-1</code>)</h3>
+      <h3>Cross-Model Speedup Summary (<code>MACE-MP-0b3 vs. MACE-MH-1 (omol) / MACE-MH-1 (r2scan)</code>)</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>System</th><th class="num">Matched Pairs</th><th class="num">Speedup (1k–2k atoms)</th><th class="num">Speedup (&gt;=4k atoms)</th><th class="num">Median (&gt;=4k atoms)</th></tr></thead>
-          <tbody><tr><td><strong>Diamond</strong></td><td class='num'>96</td><td class='num'>1.17x – 1.70x</td><td class='num'>1.43x – 1.71x</td><td class='num'>1.68x</td></tr><tr><td><strong>NaCl</strong></td><td class='num'>113</td><td class='num'>1.15x – 3.25x</td><td class='num'>1.99x – 3.56x</td><td class='num'>3.13x</td></tr><tr><td><strong>Water</strong></td><td class='num'>169</td><td class='num'>1.12x – 2.04x</td><td class='num'>1.35x – 2.03x</td><td class='num'>1.91x</td></tr><tr><td><strong>UiO-66 (MOF)</strong></td><td class='num'>74</td><td class='num'>1.32x – 2.47x</td><td class='num'>1.89x – 2.53x</td><td class='num'>2.42x</td></tr></tbody>
+          <thead><tr><th>System</th><th>Comparison</th><th class="num">Matched Pairs</th><th class="num">Speedup (1k–2k atoms)</th><th class="num">Speedup (&gt;=4k atoms)</th><th class="num">Median (&gt;=4k atoms)</th></tr></thead>
+          <tbody><tr><td><strong>Diamond</strong></td><td><code>MACE-MP-0b3</code> vs. <code>MACE-MH-1 (r2scan)</code></td><td class='num'>96</td><td class='num'>1.17x – 1.70x</td><td class='num'>1.43x – 1.71x</td><td class='num'>1.68x</td></tr><tr><td><strong>NaCl</strong></td><td><code>MACE-MP-0b3</code> vs. <code>MACE-MH-1 (r2scan)</code></td><td class='num'>113</td><td class='num'>1.15x – 3.25x</td><td class='num'>1.99x – 3.56x</td><td class='num'>3.13x</td></tr><tr><td><strong>Water</strong></td><td><code>MACE-MP-0b3</code> vs. <code>MACE-MH-1 (omol)</code></td><td class='num'>169</td><td class='num'>1.12x – 2.04x</td><td class='num'>1.35x – 2.03x</td><td class='num'>1.91x</td></tr><tr><td><strong>UiO-66 (MOF)</strong></td><td><code>MACE-MP-0b3</code> vs. <code>MACE-MH-1 (omol)</code></td><td class='num'>74</td><td class='num'>1.32x – 2.47x</td><td class='num'>1.89x – 2.53x</td><td class='num'>2.42x</td></tr></tbody>
         </table>
       </div>
     </section>

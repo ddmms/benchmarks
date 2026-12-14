@@ -73,6 +73,22 @@ uv run scripts/new_benchmark.py \
   --head omol
 ```
 
+For **MACE-POLAR** (`symmetrix/mace/polar/cuda`, supported on `water` and `uio66` and requiring `-D PKG_KSPACE=ON -D FFT_KOKKOS=CUFFT` in the LAMMPS build scripts):
+
+```bash
+uv run scripts/new_benchmark.py \
+  --machine mary-coombs \
+  --system water \
+  --model models/MACE-POLAR-1-M.model
+
+uv run scripts/new_benchmark.py \
+  --machine mary-coombs \
+  --system uio66 \
+  --model models/MACE-POLAR-1-M.model
+```
+
+Optional polar tuning flags: `--polar`, `--polar-charge`, `--polar-spin`, `--polar-mesh`, `--polar-order`, `--polar-grid lammps|local`, `--polar-float32-mixed`, `--polar-direct`, `--polar-cpu`, and `--pair-style`.
+
 Then convert the model and launch the sweep:
 
 ```bash

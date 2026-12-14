@@ -47,6 +47,8 @@ cmake \
     -D CMAKE_CXX_COMPILER=g++ -D CMAKE_C_COMPILER=gcc \
     -D BUILD_SHARED_LIBS=ON \
     -D PKG_KOKKOS=ON \
+    -D PKG_KSPACE=ON \
+    -D FFT_KOKKOS=CUFFT \
     -D Kokkos_ENABLE_SERIAL=ON \
     -D Kokkos_ENABLE_OPENMP=ON \
     -D BUILD_OMP=ON \

@@ -178,7 +178,9 @@ def parse_log(path: Path, default_gpus_per_node: int = DEFAULT_GPUS_PER_NODE) ->
         mpi_grid = grid_all[-1].replace(" by ", "x") if grid_all else ""
 
     # Model
-    model_m = re.search(r"Loading MACE foundation model from '([^']+)'", text)
+    model_m = re.search(r"Loading\s+.*?(?:MACE|PolarMACE).*?model\s+from\s+'([^']+)'", text, re.I)
+    if not model_m:
+        model_m = re.search(r"^\s*pair_coeff\s+\*\s+\*\s+(\S+\.json)\b", text, re.M)
     model = model_m.group(1) if model_m else "unknown"
 
     # Errors

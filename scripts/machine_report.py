@@ -2554,6 +2554,9 @@ def write_interactive_html(
 
     <section id="scaling" class="panel">
       <h2>Strong &amp; Weak Scaling (All Models Overlaid)</h2>
+      <div class="controls">
+        <div class="ctrl-group" id="scaling-models"><label class="title">Models:</label></div>
+      </div>
       <div class="chart-grid-2">
         <div>
           <h3>Strong Scaling</h3>
@@ -3205,6 +3208,14 @@ def write_interactive_html(
     }});
 
     // Strong & Weak Scaling selectors
+    const scalingModelsDiv = document.getElementById("scaling-models");
+    DATA.models.forEach(m => {{
+      const lbl = document.createElement("label");
+      lbl.className = "pill-check";
+      lbl.innerHTML = `<input type="checkbox" class="scaling-model-cb" value="${{escHtml(m.label)}}" checked /> <span style="color:${{m.color}};font-weight:700;">●</span> ${{escHtml(m.label)}}`;
+      scalingModelsDiv.appendChild(lbl);
+    }});
+
     const strongSysSel = document.getElementById("strong-sys");
     const weakSysSel = document.getElementById("weak-sys");
     DATA.systems.forEach(s => {{
@@ -3216,12 +3227,14 @@ def write_interactive_html(
       const sk = strongSysSel.value;
       const metric = document.getElementById("strong-metric").value;
       const baseMode = document.getElementById("strong-base").value;
+      const selModels = new Set([...document.querySelectorAll(".scaling-model-cb:checked")].map(el => el.value));
       const sysStrong = DATA.strong[sk] || {{}};
       const rows = [];
       const allGpus = new Set();
       const dashKeys = ["-", "--", ":", "-.", "--"];
 
       Object.entries(sysStrong).forEach(([mLabel, sRows]) => {{
+        if (!selModels.has(mLabel)) return;
         const mStyle = MODEL_MAP[mLabel] || {{ color: "#1f77b4" }};
         const byGrid = new Map();
         sRows.forEach(r => {{
@@ -3352,12 +3365,14 @@ def write_interactive_html(
       const sk = weakSysSel.value;
       const metric = document.getElementById("weak-metric").value;
       const baseMode = document.getElementById("weak-base").value;
+      const selModels = new Set([...document.querySelectorAll(".scaling-model-cb:checked")].map(el => el.value));
       const sysWeak = DATA.weak[sk] || {{}};
       const rows = [];
       const allGpus = new Set();
       const dashKeys = ["-", "--", ":", "-.", "--"];
 
       Object.entries(sysWeak).forEach(([mLabel, apgMap]) => {{
+        if (!selModels.has(mLabel)) return;
         const mStyle = MODEL_MAP[mLabel] || {{ color: "#1f77b4" }};
         let apgs = Object.keys(apgMap).filter(a => baseMode !== "1" || apgMap[a][0].base_gpus === 1).sort((a, b) => Number(a) - Number(b));
         if (apgs.length > 5) {{
@@ -3478,6 +3493,7 @@ def write_interactive_html(
 
     ["strong-sys", "strong-metric", "strong-base"].forEach(id => document.getElementById(id).addEventListener("change", renderStrong));
     ["weak-sys", "weak-metric", "weak-base"].forEach(id => document.getElementById(id).addEventListener("change", renderWeak));
+    document.querySelectorAll(".scaling-model-cb").forEach(el => el.addEventListener("change", () => {{ renderStrong(); renderWeak(); }}));
 
     // Per-System Tabs (one graph pair per model)
     const sysTabsDiv = document.getElementById("sys-tabs");

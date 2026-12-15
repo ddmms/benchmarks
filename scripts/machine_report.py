@@ -340,9 +340,17 @@ def collect_machine_scripts(
         for cand in sorted(rdir.glob("in.*")):
             if cand.is_file():
                 files_in_suite.append(cand)
+        for cand in sorted(rdir.glob("*.data")):
+            if cand.is_file() and cand not in files_in_suite:
+                files_in_suite.append(cand)
 
         for sf in files_in_suite:
-            lang = "lammps" if sf.name.startswith("in.") else "bash"
+            if sf.name.startswith("in."):
+                lang = "lammps"
+            elif sf.suffix == ".data":
+                lang = "text"
+            else:
+                lang = "bash"
             bundle["runs"].append(
                 {
                     "suite": rdir_name,

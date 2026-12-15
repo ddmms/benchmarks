@@ -2415,6 +2415,9 @@ def write_interactive_html(
       --bs-body-bg: var(--bg);
       --bs-body-color: var(--text);
       --bs-border-color: var(--border);
+      --bs-heading-color: var(--heading);
+      --bs-link-color: var(--accent);
+      --bs-code-color: var(--accent);
     }}
     [data-report-theme="indigo"] {{
       --bs-primary: #6610f2;
@@ -2503,12 +2506,15 @@ def write_interactive_html(
       --bs-body-bg: var(--bg);
       --bs-body-color: var(--text);
       --bs-border-color: var(--border);
+      --bs-heading-color: var(--heading);
+      --bs-link-color: var(--accent);
+      --bs-code-color: var(--accent);
     }}
     * {{ box-sizing: border-box; }}
-    body {{
+    html, body {{
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--text);
       line-height: 1.5;
     }}
@@ -3169,12 +3175,21 @@ def write_interactive_html(
 
     const THEME_STORAGE_KEY = "mace-bench-theme";
     const themeSelectEl = document.getElementById("theme-select");
+    function updateBackLinkTheme(chosen) {{
+      const backLink = document.querySelector("nav.topnav a[href]");
+      if (!backLink) return;
+      const href = backLink.getAttribute("href") || "";
+      if (!href || href.startsWith("#")) return;
+      const base = href.split("?")[0];
+      backLink.setAttribute("href", `${{base}}?theme=${{encodeURIComponent(chosen)}}`);
+    }}
     function applyReportTheme(theme, rerender = false) {{
       const valid = new Set(["blue", "indigo", "teal", "amber", "dark"]);
       const chosen = valid.has(theme) ? theme : "blue";
       document.documentElement.setAttribute("data-report-theme", chosen);
       document.documentElement.setAttribute("data-bs-theme", chosen === "dark" ? "dark" : "light");
       if (themeSelectEl && themeSelectEl.value !== chosen) themeSelectEl.value = chosen;
+      updateBackLinkTheme(chosen);
       try {{ localStorage.setItem(THEME_STORAGE_KEY, chosen); }} catch (_) {{}}
       if (rerender && typeof renderExplorer === "function") {{
         renderExplorer();
@@ -3184,10 +3199,17 @@ def write_interactive_html(
         renderSystemTab();
       }}
     }}
-    try {{
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-      if (savedTheme) applyReportTheme(savedTheme, false);
-    }} catch (_) {{}}
+    (() => {{
+      let initial = "";
+      try {{
+        const params = new URLSearchParams(window.location.search);
+        initial = params.get("theme") || "";
+      }} catch (_) {{}}
+      if (!initial) {{
+        try {{ initial = localStorage.getItem(THEME_STORAGE_KEY) || ""; }} catch (_) {{}}
+      }}
+      if (initial) applyReportTheme(initial, false);
+    }})();
     if (themeSelectEl) {{
       themeSelectEl.addEventListener("change", () => applyReportTheme(themeSelectEl.value, true));
     }}
@@ -4491,6 +4513,9 @@ def write_pages_index(pages_dir: Path) -> Path:
       --bs-body-bg: var(--bg);
       --bs-body-color: var(--text);
       --bs-border-color: var(--border);
+      --bs-heading-color: var(--heading);
+      --bs-link-color: var(--accent);
+      --bs-code-color: var(--accent);
     }}
     [data-report-theme="indigo"] {{
       --bs-primary: #6610f2;
@@ -4728,15 +4753,27 @@ def write_pages_index(pages_dir: Path) -> Path:
   (function() {{
     const KEY = "mace-bench-theme";
     const sel = document.getElementById("idx-theme-select");
+    function updateLinks(chosen) {{
+      document.querySelectorAll("a.cta[href]").forEach(a => {{
+        const base = (a.getAttribute("href") || "").split("?")[0];
+        if (base) a.setAttribute("href", `${{base}}?theme=${{encodeURIComponent(chosen)}}`);
+      }});
+    }}
     function apply(t) {{
       const valid = new Set(["blue", "indigo", "teal", "amber", "dark"]);
       const chosen = valid.has(t) ? t : "blue";
       document.documentElement.setAttribute("data-report-theme", chosen);
       document.documentElement.setAttribute("data-bs-theme", chosen === "dark" ? "dark" : "light");
       if (sel && sel.value !== chosen) sel.value = chosen;
+      updateLinks(chosen);
       try {{ localStorage.setItem(KEY, chosen); }} catch (_) {{}}
     }}
-    try {{ const s = localStorage.getItem(KEY); if (s) apply(s); }} catch (_) {{}}
+    let initial = "";
+    try {{ initial = new URLSearchParams(window.location.search).get("theme") || ""; }} catch (_) {{}}
+    if (!initial) {{
+      try {{ initial = localStorage.getItem(KEY) || ""; }} catch (_) {{}}
+    }}
+    if (initial) apply(initial);
     if (sel) sel.addEventListener("change", () => apply(sel.value));
   }})();
   </script>

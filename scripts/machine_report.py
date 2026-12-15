@@ -104,11 +104,17 @@ class HardwareProfile:
     kokkos_arch: str = ""
     cuda_arch: str = ""
     mpi_launcher: str = ""
+    build_modules: list[str] = None  # type: ignore[assignment]
+    run_modules: list[str] = None  # type: ignore[assignment]
     software_stack: list[str] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.numa_map is None:
             self.numa_map = []
+        if self.build_modules is None:
+            self.build_modules = []
+        if self.run_modules is None:
+            self.run_modules = []
         if self.software_stack is None:
             self.software_stack = []
 
@@ -229,6 +235,125 @@ def parse_model_info(model_raw: str, run_dir_name: str) -> tuple[str, str, str]:
     if not clean:
         clean = stem
     return clean, clean, ""
+
+
+def _extract_bash_func(text: str, func_name: str) -> str:
+    """Extract the body of a top-level bash function from shell script text."""
+    m = re.search(rf"^{re.escape(func_name)}\s*\(\)\s*\{{(.*?)^\}}", text, re.S | re.M)
+    return m.group(1) if m else ""
+
+
+def _extract_modules(text: str) -> list[str]:
+    """Parse non-commented `module load` specs and HPC-X versions from shell text."""
+    mods: list[str] = []
+    for mod_line in re.findall(r"^[ \t]*module\s+load\s+([^\n]+)", text, re.M):
+        clean_line = mod_line.split("#", 1)[0]
+        for tok in clean_line.split():
+            if tok and not tok.startswith("-") and tok not in mods:
+                mods.append(tok)
+    hpcx_m = re.search(r"/(hpcx-[0-9.]+)", text)
+    if hpcx_m and hpcx_m.group(1) not in mods:
+        mods.append(hpcx_m.group(1))
+    return mods
+
+
+def _format_modules_summary(hw: HardwareProfile, as_html: bool = False) -> str:
+    """Format build and runtime modules for the Summary section."""
+    wrap = (lambda s: f"<code>{html.escape(s)}</code>") if as_html else (lambda s: f"`{s}`")
+    b = hw.build_modules
+    r = hw.run_modules
+    if b and r and b != r:
+        return f"build: {', '.join(wrap(m) for m in b)}; runtime: {', '.join(wrap(m) for m in r)}"
+    mods = b or r or hw.software_stack
+    if mods:
+        return ", ".join(wrap(m) for m in mods)
+    return ""
+
+
+def _rel_display_path(path: Path, machine_dir: Path) -> str:
+    for base in (REPO_ROOT, machine_dir):
+        try:
+            return str(path.resolve().relative_to(base.resolve()))
+        except ValueError:
+            continue
+    return str(path)
+
+
+def collect_machine_scripts(
+    machine_dir: Path,
+    hw: HardwareProfile,
+    run_dirs: list[str],
+) -> dict[str, list[dict]]:
+    """Collect build scripts, machine/launcher scripts, and per-run scripts & LAMMPS inputs."""
+    bundle: dict[str, list[dict]] = {"build": [], "launcher": [], "runs": []}
+
+    build_dir = machine_dir / "build"
+    build_files: list[Path] = []
+    if build_dir.is_dir():
+        build_files = sorted(
+            build_dir.glob("*.sh"),
+            key=lambda p: (0 if p.name == "build-symmetrix-gpu.sh" else 1, p.name),
+        )
+    elif (REPO_ROOT / "templates" / "build").is_dir():
+        build_files = sorted((REPO_ROOT / "templates" / "build").glob("*.sh"))
+
+    for bf in build_files:
+        bundle["build"].append(
+            {
+                "title": bf.name,
+                "rel_path": _rel_display_path(bf, machine_dir),
+                "lang": "bash",
+                "content": bf.read_text(errors="replace").rstrip(),
+            }
+        )
+
+    launcher_candidates: list[Path] = []
+    if hw.machine_env_path:
+        launcher_candidates.append(Path(hw.machine_env_path))
+    shared_launch = REPO_ROOT / "templates" / "lammps-symmetrix" / "lammps-launch.sh"
+    if shared_launch.is_file():
+        launcher_candidates.append(shared_launch)
+    for lf in launcher_candidates:
+        if lf.is_file():
+            bundle["launcher"].append(
+                {
+                    "title": lf.name,
+                    "rel_path": _rel_display_path(lf, machine_dir),
+                    "lang": "bash",
+                    "content": lf.read_text(errors="replace").rstrip(),
+                }
+            )
+
+    runs_root = machine_dir / "runs" if (machine_dir / "runs").is_dir() else machine_dir
+    for rdir_name in sorted(run_dirs):
+        rdir = runs_root / rdir_name
+        if not rdir.is_dir():
+            continue
+        files_in_suite: list[Path] = []
+        for name in ("run.sh", "run-max.sh", "convert.sh"):
+            cand = rdir / name
+            if cand.is_file():
+                files_in_suite.append(cand)
+        for cand in sorted(rdir.glob("run-*.sh")):
+            if cand.name != "run-max.sh" and cand not in files_in_suite:
+                files_in_suite.append(cand)
+        for cand in sorted(rdir.glob("in.*")):
+            if cand.is_file():
+                files_in_suite.append(cand)
+
+        for sf in files_in_suite:
+            lang = "lammps" if sf.name.startswith("in.") else "bash"
+            bundle["runs"].append(
+                {
+                    "suite": rdir_name,
+                    "title": sf.name,
+                    "rel_path": _rel_display_path(sf, machine_dir),
+                    "lang": lang,
+                    "content": sf.read_text(errors="replace").rstrip(),
+                }
+            )
+
+    return bundle
 
 
 def parse_hardware_info(
@@ -357,15 +482,48 @@ def parse_hardware_info(
         elif "srun " in env_text:
             profile.mpi_launcher = "srun"
 
+        b_mods: list[str] = []
+        build_body = _extract_bash_func(env_text, "load_build_env")
+        for m in _extract_modules(build_body or env_text):
+            if m not in b_mods:
+                b_mods.append(m)
+        gpu_build_sh = machine_dir / "build" / "build-symmetrix-gpu.sh"
+        if gpu_build_sh.is_file():
+            for m in _extract_modules(gpu_build_sh.read_text(errors="replace")):
+                if m not in b_mods:
+                    b_mods.append(m)
+
+        r_mods: list[str] = []
+        run_body = _extract_bash_func(env_text, "load_run_env")
+        for m in _extract_modules(run_body or env_text):
+            if m not in r_mods:
+                r_mods.append(m)
+
+        profile.build_modules = b_mods
+        profile.run_modules = r_mods
         stack: list[str] = []
-        for mod_line in re.findall(r"module load\s+([^\n]+)", env_text):
-            for tok in mod_line.split():
-                if tok not in stack:
-                    stack.append(tok)
-        hpcx_m = re.search(r"/(hpcx-[0-9.]+)", env_text)
-        if hpcx_m and hpcx_m.group(1) not in stack:
-            stack.append(hpcx_m.group(1))
+        for m in b_mods + r_mods:
+            if m not in stack:
+                stack.append(m)
         profile.software_stack = stack
+
+    else:
+        gpu_build_sh = machine_dir / "build" / "build-symmetrix-gpu.sh"
+        if gpu_build_sh.is_file():
+            profile.build_modules = _extract_modules(gpu_build_sh.read_text(errors="replace"))
+        runs_root = machine_dir / "runs" if (machine_dir / "runs").is_dir() else machine_dir
+        r_mods_fb: list[str] = []
+        if runs_root.is_dir():
+            for sh in sorted(runs_root.glob("*/run*.sh")):
+                for m in _extract_modules(sh.read_text(errors="replace")):
+                    if m not in r_mods_fb:
+                        r_mods_fb.append(m)
+        profile.run_modules = r_mods_fb
+        stack_fb: list[str] = []
+        for m in profile.build_modules + profile.run_modules:
+            if m not in stack_fb:
+                stack_fb.append(m)
+        profile.software_stack = stack_fb
 
     return profile, hw_path
 
@@ -1332,6 +1490,7 @@ def _build_report_lines(
     plot_paths: list[Path],
     out_dir: Path,
     for_quarto: bool,
+    scripts_bundle: dict[str, list[dict]] | None = None,
 ) -> list[str]:
     systems = ordered_systems(records)
     models = ordered_models(records)
@@ -1397,6 +1556,9 @@ def _build_report_lines(
         f"(GPU counts: {', '.join(al._format_gpu_short(g, gpus_per_node) for g in all_gpus)}; "
         f"{', '.join(str(t) for t in omp_threads) or '?'} OpenMP threads/GPU, 1 MPI rank/GPU)."
     )
+    mods_md = _format_modules_summary(hw, as_html=False)
+    if mods_md:
+        lines.append(f"- **Modules used:** {mods_md}.")
     if completed:
         best = max(completed, key=lambda r: r.katom_step_per_s or 0.0)
         lines.append(
@@ -1715,6 +1877,57 @@ def _build_report_lines(
         lines.append("")
 
     # ------------------------------------------------------------------
+    # Section 5: Build & Run Scripts
+    # ------------------------------------------------------------------
+    if scripts_bundle and any(scripts_bundle.values()):
+        if for_quarto:
+            lines.extend(
+                [
+                    "```{=typst}",
+                    "#pagebreak()",
+                    "#show raw.where(block: true): set text(size: 7pt)",
+                    "```",
+                    "",
+                ]
+            )
+        lines.append("## Build & Run Scripts\n")
+
+        def _append_code_block(item: dict) -> None:
+            fence = "````" if "```" in item["content"] else "```"
+            lines.append(f"#### `{item['rel_path']}`\n")
+            lines.append(f"{fence}{item['lang']}")
+            lines.append(item["content"])
+            lines.append(f"{fence}\n")
+
+        if scripts_bundle.get("build"):
+            lines.append("### Build Scripts\n")
+            for item in scripts_bundle["build"]:
+                _append_code_block(item)
+
+        if scripts_bundle.get("launcher"):
+            lines.append("### Machine Profile & Shared Launcher\n")
+            for item in scripts_bundle["launcher"]:
+                _append_code_block(item)
+
+        if scripts_bundle.get("runs"):
+            lines.append("### Run Scripts & LAMMPS Inputs\n")
+            seen_suites: list[str] = []
+            by_suite: dict[str, list[dict]] = defaultdict(list)
+            for item in scripts_bundle["runs"]:
+                st = item.get("suite", "runs")
+                if st not in by_suite:
+                    seen_suites.append(st)
+                by_suite[st].append(item)
+            for st in seen_suites:
+                lines.append(f"#### Suite `{st}`\n")
+                for item in by_suite[st]:
+                    fence = "````" if "```" in item["content"] else "```"
+                    lines.append(f"**`{item['rel_path']}`**\n")
+                    lines.append(f"{fence}{item['lang']}")
+                    lines.append(item["content"])
+                    lines.append(f"{fence}\n")
+
+    # ------------------------------------------------------------------
     # Appendix: Complete Raw Benchmark Data
     # ------------------------------------------------------------------
     if for_quarto:
@@ -1866,6 +2079,8 @@ def _build_html_payload(
             "gpu_spec": gpu_spec,
             "hardware_info_path": hw.hardware_info_path,
             "captured_at": hw.captured_at,
+            "build_modules": hw.build_modules,
+            "run_modules": hw.run_modules,
         },
         "systems": sys_entries,
         "models": model_entries,
@@ -1888,6 +2103,7 @@ def write_interactive_html(
     offline_charts: bool = False,
     out_path: Path | None = None,
     back_href: str | None = None,
+    scripts_bundle: dict[str, list[dict]] | None = None,
 ) -> Path:
     """Generate a self-contained interactive HTML report using Vega-Lite v5 (Altair engine)
     with a zero-dependency interactive SVG + hover-tooltip fallback for offline use."""
@@ -2083,6 +2299,9 @@ def write_interactive_html(
         + (f", {len(other_runs)} partial/incomplete" if other_runs else "")
         + f"); {gpus_per_node} GPUs/node ({', '.join(esc(al._format_gpu_short(g, gpus_per_node)) for g in all_gpus)}), {', '.join(str(t) for t in omp_threads) or '?'} OpenMP threads/GPU.</li>",
     ]
+    mods_html = _format_modules_summary(hw, as_html=True)
+    if mods_html:
+        findings_items.append(f"<li><strong>Modules used:</strong> {mods_html}.</li>")
     if best and best.katom_step_per_s is not None:
         findings_items.append(
             f"<li><strong>Peak aggregate throughput:</strong> <strong>{best.katom_step_per_s:,.1f} katom-step/s</strong> ({best.msteps_per_day:.3f} million steps/day) on <strong>{esc(best.system_label)}</strong> with <strong>{esc(best.model_label)}</strong> (<code>{esc(best.rep_label)}</code>, {best.atoms:,} atoms, {esc(al._format_gpu_label(best.gpus, gpus_per_node))}).</li>"
@@ -2101,6 +2320,52 @@ def write_interactive_html(
         findings_items.append(
             f"<li><strong>Multi-node scaling:</strong> observed up to <strong>{esc(al._format_gpu_label(mn_best.gpus, gpus_per_node))}</strong> on {esc(mn_best.system_label)} ({esc(mn_best.model_label)}), reaching {mn_best.katom_step_per_s:,.1f} katom-step/s at {mn_best.atoms:,} atoms.</li>"
         )
+
+    def _render_script_box(item: dict, open_by_default: bool = False) -> str:
+        open_attr = " open" if open_by_default else ""
+        return (
+            f'      <details class="script-box"{open_attr}>\n'
+            f'        <summary>\n'
+            f'          <span class="script-head"><code>{esc(item["title"])}</code>'
+            f'<span class="script-path">{esc(item["rel_path"])}</span></span>\n'
+            f'          <button type="button" class="copy-btn">Copy</button>\n'
+            f'        </summary>\n'
+            f'        <pre class="script-code"><code>{esc(item["content"])}</code></pre>\n'
+            f'      </details>'
+        )
+
+    scripts_section_html = ""
+    if scripts_bundle and any(scripts_bundle.values()):
+        parts: list[str] = ['    <section id="scripts" class="panel">', "      <h2>Build &amp; Run Scripts</h2>"]
+        if scripts_bundle.get("build"):
+            parts.append("      <h3>Build Scripts</h3>")
+            for idx_b, item in enumerate(scripts_bundle["build"]):
+                parts.append(_render_script_box(item, open_by_default=(idx_b == 0)))
+        if scripts_bundle.get("launcher"):
+            parts.append("      <h3>Machine Profile &amp; Shared Launcher</h3>")
+            for item in scripts_bundle["launcher"]:
+                parts.append(_render_script_box(item, open_by_default=False))
+        if scripts_bundle.get("runs"):
+            parts.append("      <h3>Run Scripts &amp; LAMMPS Inputs</h3>")
+            seen_suites: list[str] = []
+            by_suite: dict[str, list[dict]] = defaultdict(list)
+            for item in scripts_bundle["runs"]:
+                st = item.get("suite", "runs")
+                if st not in by_suite:
+                    seen_suites.append(st)
+                by_suite[st].append(item)
+            for idx_s, st in enumerate(seen_suites):
+                inner = "\n".join(_render_script_box(it, open_by_default=False) for it in by_suite[st])
+                open_attr = " open" if idx_s == 0 else ""
+                parts.append(
+                    f'      <details class="suite-box"{open_attr}>\n'
+                    f'        <summary><span class="script-head"><code>{esc(st)}</code>'
+                    f'<span class="script-path">{len(by_suite[st])} files</span></span></summary>\n'
+                    f'        <div class="suite-body">\n{inner}\n        </div>\n'
+                    f'      </details>'
+                )
+        parts.append("    </section>")
+        scripts_section_html = "\n".join(parts)
 
     back_link_html = (
         f'    <a href="{esc(back_href)}">&larr; All Reports</a>\n'
@@ -2427,6 +2692,70 @@ def write_interactive_html(
     .st-oom {{ background: #fee2e2; color: #991b1b; }}
     .st-other {{ background: #fef3c7; color: #92400e; }}
     .muted {{ color: var(--muted); font-size: 0.86rem; }}
+    details.script-box, details.suite-box {{
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      margin-bottom: 0.65rem;
+    }}
+    details.script-box > summary, details.suite-box > summary {{
+      cursor: pointer;
+      padding: 0.55rem 0.85rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      list-style: none;
+    }}
+    details.script-box > summary::-webkit-details-marker,
+    details.suite-box > summary::-webkit-details-marker {{ display: none; }}
+    details.suite-box > .suite-body {{
+      padding: 0.35rem 0.75rem 0.75rem;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+    }}
+    .script-head {{
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }}
+    .script-path {{
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }}
+    .copy-btn {{
+      padding: 0.2rem 0.55rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }}
+    .copy-btn:hover {{
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }}
+    pre.script-code {{
+      margin: 0;
+      padding: 0.85rem 1rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      white-space: pre;
+    }}
   </style>
 </head>
 <body>
@@ -2443,6 +2772,7 @@ def write_interactive_html(
     <a href="#scaling">Strong &amp; Weak Scaling</a>
     <a href="#systems">Per-System Details</a>
     <a href="#runs">Full Run Table</a>
+    <a href="#scripts">Build &amp; Run Scripts</a>
   </nav>
 
   <main>
@@ -2664,6 +2994,8 @@ def write_interactive_html(
         </table>
       </div>
     </section>
+
+{scripts_section_html}
   </main>
 
   <script id="benchmark-data" type="application/json">{payload_json}</script>
@@ -3764,6 +4096,23 @@ def write_interactive_html(
     [tblSys, tblModel, tblGpu, tblStatus].forEach(el => el.addEventListener("change", renderRunTable));
     tblSearch.addEventListener("input", renderRunTable);
 
+    document.querySelectorAll("details.script-box .copy-btn").forEach(btn => {{
+      btn.addEventListener("click", evt => {{
+        evt.preventDefault();
+        evt.stopPropagation();
+        const box = btn.closest("details.script-box");
+        const codeEl = box ? box.querySelector("pre.script-code code") : null;
+        if (!codeEl) return;
+        const txt = codeEl.textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {{
+          navigator.clipboard.writeText(txt).then(() => {{
+            btn.textContent = "Copied!";
+            setTimeout(() => {{ btn.textContent = "Copy"; }}, 1400);
+          }}).catch(() => {{}});
+        }}
+      }});
+    }});
+
     if (!HAS_VEGA) {{
       document.getElementById("offline-banner").style.display = "block";
     }}
@@ -4097,6 +4446,9 @@ def main() -> None:
     )
     series_stats = compute_series_stats(records)
     comp_rows = build_model_comparison(records)
+    scripts_bundle = collect_machine_scripts(
+        machine_dir, hw, sorted({r.run_dir for r in records})
+    )
 
     all_csv = out_dir / "all_runs.csv"
     comp_csv = out_dir / "model_comparison.csv"
@@ -4108,12 +4460,12 @@ def main() -> None:
     plot_paths = make_plots(hw, gpus_per_node, records, series_stats, plots_dir)
 
     md_lines = _build_report_lines(
-        hw, gpus_per_node, records, series_stats, comp_rows, plot_paths, out_dir, for_quarto=False
+        hw, gpus_per_node, records, series_stats, comp_rows, plot_paths, out_dir, for_quarto=False, scripts_bundle=scripts_bundle
     )
     md_path.write_text("\n".join(md_lines))
 
     qmd_lines = _build_report_lines(
-        hw, gpus_per_node, records, series_stats, comp_rows, plot_paths, out_dir, for_quarto=True
+        hw, gpus_per_node, records, series_stats, comp_rows, plot_paths, out_dir, for_quarto=True, scripts_bundle=scripts_bundle
     )
     qmd_path.write_text("\n".join(qmd_lines))
 
@@ -4141,6 +4493,7 @@ def main() -> None:
             plot_paths,
             out_dir,
             offline_charts=args.offline_charts,
+            scripts_bundle=scripts_bundle,
         )
         print(f"  HTML:           {html_path}")
 
@@ -4157,6 +4510,7 @@ def main() -> None:
             offline_charts=args.offline_charts,
             out_path=pages_dir / hw.machine_key / "index.html",
             back_href="../",
+            scripts_bundle=scripts_bundle,
         )
         pages_index = write_pages_index(pages_dir)
         print(f"  Pages HTML:     {pages_report}")

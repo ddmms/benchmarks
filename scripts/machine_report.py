@@ -2849,9 +2849,9 @@ def write_interactive_html(
         </div>
       </div>
       <div class="controls">
-        <div class="ctrl-group" id="exp-systems"><label class="title">Systems:</label></div>
-        <div class="ctrl-group" id="exp-models"><label class="title">Models:</label></div>
-        <div class="ctrl-group" id="exp-gpus"><label class="title">GPUs:</label></div>
+        <div class="ctrl-group" id="exp-systems"><label class="title" id="exp-systems-title">Systems (color):</label></div>
+        <div class="ctrl-group" id="exp-models"><label class="title" id="exp-models-title">Models (line):</label></div>
+        <div class="ctrl-group" id="exp-gpus"><label class="title" id="exp-gpus-title">GPUs (shape):</label></div>
       </div>
       <div id="chart-explorer" class="chart-box"></div>
     </section>
@@ -3012,6 +3012,19 @@ def write_interactive_html(
     const DASH_VL = {{ "-": [1, 0], "--": [6, 4], "-.": [7, 3, 2, 3], ":": [2, 3] }};
     const SHAPE_VL = {{ "o": "circle", "s": "square", "^": "triangle-up", "D": "diamond", "v": "triangle-down", "P": "cross", "*": "star", "X": "cross" }};
     const SHAPE_PALETTE = ["circle", "square", "triangle-up", "diamond", "triangle-down", "cross", "triangle-right", "triangle-left"];
+    const GPU_SHAPE_MAP = Object.fromEntries(
+      DATA.gpu_counts.map((g, i) => [g, SHAPE_PALETTE[i % SHAPE_PALETTE.length]])
+    );
+
+    function svgDashSwatch(dashKey, color = "#334155") {{
+      const dash = DASH_SVG[dashKey] || "";
+      const dashAttr = dash ? ` stroke-dasharray="${{dash}}"` : "";
+      return `<svg width="22" height="10" viewBox="0 0 22 10" style="vertical-align:middle;flex-shrink:0;"><line x1="1" y1="5" x2="21" y2="5" stroke="${{color}}" stroke-width="2.2"${{dashAttr}} /></svg>`;
+    }}
+
+    function svgShapeSwatch(shape, color = "#334155") {{
+      return `<svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;flex-shrink:0;">${{svgMarker(shape || "circle", 7, 7, 4.4, color)}}</svg>`;
+    }}
 
     function assignShapesByColor(domain, colorOf) {{
       const colorCounts = new Map();
@@ -3210,7 +3223,10 @@ def write_interactive_html(
         svgParts.push(`<circle id="${{containerId}}-ring" cx="-50" cy="-50" r="7" fill="none" stroke="#0f172a" stroke-width="2" style="pointer-events:none;display:none;" />`);
         svgParts.push(`</svg>`);
 
-        const legHtml = validSeries.map(s => `<span class="svg-leg-item${{hidden.has(s.name) ? " off" : ""}}" data-series="${{escHtml(s.name)}}"><svg width="14" height="14" viewBox="0 0 14 14" style="flex-shrink:0;">${{svgMarker(s.shape || "circle", 7, 7, 4.4, s.color)}}</svg>${{escHtml(s.name)}}</span>`).join("");
+        const legHtml = validSeries.map(s => {{
+          const dashAttr = s.dash ? ` stroke-dasharray="${{s.dash}}"` : "";
+          return `<span class="svg-leg-item${{hidden.has(s.name) ? " off" : ""}}" data-series="${{escHtml(s.name)}}"><svg width="26" height="14" viewBox="0 0 26 14" style="flex-shrink:0;"><line x1="1" y1="7" x2="25" y2="7" stroke="${{s.color}}" stroke-width="2"${{dashAttr}} />${{svgMarker(s.shape || "circle", 13, 7, 4.0, s.color)}}</svg>${{escHtml(s.name)}}</span>`;
+        }}).join("");
         el.innerHTML = `<div class="svg-chart-wrap"><div class="svg-legend">${{legHtml}}</div>${{svgParts.join("")}}</div>`;
 
         el.querySelectorAll(".svg-leg-item").forEach(item => {{
@@ -3300,7 +3316,7 @@ def write_interactive_html(
     DATA.systems.forEach(s => {{
       const lbl = document.createElement("label");
       lbl.className = "pill-check";
-      lbl.innerHTML = `<input type="checkbox" class="exp-system-cb" value="${{escHtml(s.key)}}" checked /> <span style="color:${{s.color}};font-weight:700;">●</span> ${{escHtml(s.label)}}`;
+      lbl.innerHTML = `<input type="checkbox" class="exp-system-cb" value="${{escHtml(s.key)}}" checked /> <span class="exp-sys-swatch" data-key="${{escHtml(s.key)}}"></span> ${{escHtml(s.label)}}`;
       expSystemsDiv.appendChild(lbl);
     }});
 
@@ -3308,7 +3324,7 @@ def write_interactive_html(
     DATA.models.forEach(m => {{
       const lbl = document.createElement("label");
       lbl.className = "pill-check";
-      lbl.innerHTML = `<input type="checkbox" class="exp-model-cb" value="${{escHtml(m.label)}}" checked /> <span style="color:${{m.color}};font-weight:700;">●</span> ${{escHtml(m.label)}}`;
+      lbl.innerHTML = `<input type="checkbox" class="exp-model-cb" value="${{escHtml(m.label)}}" checked /> <span class="exp-model-swatch" data-label="${{escHtml(m.label)}}"></span> ${{escHtml(m.label)}}`;
       expModelsDiv.appendChild(lbl);
     }});
 
@@ -3326,9 +3342,32 @@ def write_interactive_html(
       const lbl = document.createElement("label");
       lbl.className = "pill-check";
       const chk = defaultGpus.has(g) ? "checked" : "";
-      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${{g}}" ${{chk}} /> ${{g}}G`;
+      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${{g}}" ${{chk}} /> ${{svgShapeSwatch(GPU_SHAPE_MAP[g], "#334155")}} ${{g}}G`;
       expGpusDiv.appendChild(lbl);
     }});
+
+    function updateExplorerControlSwatches(multiSys) {{
+      const sysTitle = document.getElementById("exp-systems-title");
+      const modTitle = document.getElementById("exp-models-title");
+      const gpuTitle = document.getElementById("exp-gpus-title");
+      if (sysTitle) sysTitle.textContent = multiSys ? "Systems (color):" : "Systems:";
+      if (modTitle) modTitle.textContent = multiSys ? "Models (line):" : "Models (color):";
+      if (gpuTitle) gpuTitle.textContent = "GPUs (shape):";
+
+      document.querySelectorAll(".exp-sys-swatch").forEach(el => {{
+        const s = SYS_MAP[el.dataset.key];
+        const col = multiSys ? (s?.color || "#1f77b4") : "#94a3b8";
+        el.innerHTML = `<span style="color:${{col}};font-weight:700;">●</span>`;
+      }});
+      document.querySelectorAll(".exp-model-swatch").forEach(el => {{
+        const m = MODEL_MAP[el.dataset.label];
+        if (multiSys) {{
+          el.innerHTML = svgDashSwatch(m?.ls || "-", "#334155");
+        }} else {{
+          el.innerHTML = `<span style="color:${{m?.color || "#1f77b4"}};font-weight:700;">●</span>`;
+        }}
+      }});
+    }}
 
     const Y_TITLES = {{
       katom_step_per_s: "Aggregate Throughput (katom-step / s)",
@@ -3362,7 +3401,7 @@ def write_interactive_html(
       const seriesDomain = [...new Set(rows.map(r => r.series))];
       const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
-      const seriesShapes = assignShapesByColor(seriesDomain, s => rows.find(r => r.series === s).color_val);
+      const seriesShapes = seriesDomain.map(s => GPU_SHAPE_MAP[rows.find(r => r.series === s).gpus] || "circle");
       const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
       const tooltipFields = [
         {{ field: "system_label", type: "nominal", title: "System" }},
@@ -3416,6 +3455,8 @@ def write_interactive_html(
     }}
 
     function renderExplorer() {{
+      const selSystemsCount = document.querySelectorAll(".exp-system-cb:checked").length;
+      updateExplorerControlSwatches(selSystemsCount > 1);
       const spec = buildExplorerSpec();
       if (HAS_VEGA) {{
         const {{ _shapeBySeries, ...cleanSpec }} = spec;

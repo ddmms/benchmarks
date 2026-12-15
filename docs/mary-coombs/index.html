@@ -1,23 +1,130 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light" data-report-theme="blue">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mary Coombs — LAMMPS + Symmetrix MACE Benchmark Report</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" crossorigin="anonymous" />
   <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
   <style>
-    :root {
-      --bg: #f6f8fb;
+    :root,
+    [data-report-theme="blue"] {
+      --bs-primary: #0d6efd;
+      --bs-primary-rgb: 13, 110, 253;
+      --bg: #f4f7fb;
       --card: #ffffff;
+      --surface-subtle: #f8fafc;
+      --nav-bg: rgba(255, 255, 255, 0.94);
       --text: #1b2430;
+      --heading: #0f172a;
       --muted: #5b6778;
       --border: #dfe5ee;
-      --accent: #1d4ed8;
-      --accent-soft: #eff6ff;
-      --code-bg: #f1f5f9;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+      --border-strong: #cbd5e1;
+      --accent: #0d6efd;
+      --accent-hover: #0b5ed7;
+      --accent-soft: #e7f1ff;
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #0d6efd 135%);
+      --hero-sub: #dbeafe;
+      --code-bg: #eef2f6;
+      --hover-row: #f1f5f9;
+      --chart-grid: #e2e8f0;
+      --chart-axis: #cbd5e1;
+      --chart-text: #334155;
+      --chart-ideal: #111827;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --bs-body-bg: var(--bg);
+      --bs-body-color: var(--text);
+      --bs-border-color: var(--border);
+    }
+    [data-report-theme="indigo"] {
+      --bs-primary: #6610f2;
+      --bs-primary-rgb: 102, 16, 242;
+      --bg: #f6f5fc;
+      --card: #ffffff;
+      --surface-subtle: #faf9ff;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #1e1b2e;
+      --heading: #161130;
+      --muted: #5f5b78;
+      --border: #e2ddf2;
+      --border-strong: #cdc5e8;
+      --accent: #6610f2;
+      --accent-hover: #520dc2;
+      --accent-soft: #f0e7ff;
+      --hero-bg: linear-gradient(135deg, #1a103d 0%, #6610f2 135%);
+      --hero-sub: #e9d8fd;
+      --code-bg: #efecf8;
+      --hover-row: #f5f3ff;
+    }
+    [data-report-theme="teal"] {
+      --bs-primary: #0d9488;
+      --bs-primary-rgb: 13, 148, 136;
+      --bg: #f3f9f8;
+      --card: #ffffff;
+      --surface-subtle: #f7fbfa;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #162624;
+      --heading: #0c1f1d;
+      --muted: #526a67;
+      --border: #d5e7e4;
+      --border-strong: #b8d6d1;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --accent-soft: #e6f7f5;
+      --hero-bg: linear-gradient(135deg, #0b2926 0%, #0d9488 135%);
+      --hero-sub: #ccfbf1;
+      --code-bg: #e8f2f0;
+      --hover-row: #f0fdfa;
+    }
+    [data-report-theme="amber"] {
+      --bs-primary: #d97706;
+      --bs-primary-rgb: 217, 119, 6;
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --surface-subtle: #fcfaf6;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #272018;
+      --heading: #1c150e;
+      --muted: #6e6254;
+      --border: #eadfce;
+      --border-strong: #d9c8ae;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-soft: #fef3c7;
+      --hero-bg: linear-gradient(135deg, #291d12 0%, #b45309 135%);
+      --hero-sub: #fde68a;
+      --code-bg: #f4ede2;
+      --hover-row: #fffbeb;
+    }
+    [data-report-theme="dark"] {
+      --bs-primary: #6ea8fe;
+      --bs-primary-rgb: 110, 168, 254;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface-subtle: #162032;
+      --nav-bg: rgba(15, 23, 42, 0.92);
+      --text: #e2e8f0;
+      --heading: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --accent: #6ea8fe;
+      --accent-hover: #3d8bfd;
+      --accent-soft: rgba(110, 168, 254, 0.16);
+      --hero-bg: linear-gradient(135deg, #020617 0%, #1e3a8a 125%);
+      --hero-sub: #cbd5e1;
+      --code-bg: #0f172a;
+      --hover-row: #26354d;
+      --chart-grid: #334155;
+      --chart-axis: #475569;
+      --chart-text: #cbd5e1;
+      --chart-ideal: #f8fafc;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      --bs-body-bg: var(--bg);
+      --bs-body-color: var(--text);
+      --bs-border-color: var(--border);
     }
     * { box-sizing: border-box; }
     body {
@@ -28,30 +135,33 @@
       line-height: 1.5;
     }
     header.hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      background: var(--hero-bg);
       color: #ffffff;
       padding: 1.6rem 2rem 1.35rem;
+      border-bottom: 3px solid var(--accent);
     }
     header.hero h1 {
       margin: 0 0 0.25rem;
       font-size: 1.65rem;
       font-weight: 700;
+      color: #ffffff;
     }
     header.hero p {
       margin: 0;
-      color: #cbd5e1;
+      color: var(--hero-sub);
       font-size: 0.95rem;
     }
     nav.topnav {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(255, 255, 255, 0.96);
+      background: var(--nav-bg);
       backdrop-filter: blur(6px);
       border-bottom: 1px solid var(--border);
       padding: 0.55rem 2rem;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 0.45rem 1.1rem;
     }
     nav.topnav a {
@@ -59,12 +169,31 @@
       text-decoration: none;
       font-size: 0.87rem;
       font-weight: 600;
-      padding: 0.2rem 0.4rem;
-      border-radius: 4px;
+      padding: 0.2rem 0.45rem;
+      border-radius: 5px;
     }
     nav.topnav a:hover {
       color: var(--accent);
       background: var(--accent-soft);
+    }
+    .theme-switcher {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .theme-switcher select {
+      padding: 0.22rem 0.5rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
     }
     main {
       max-width: 1420px;
@@ -84,12 +213,12 @@
       font-size: 1.22rem;
       border-bottom: 1px solid var(--border);
       padding-bottom: 0.4rem;
-      color: #0f172a;
+      color: var(--heading);
     }
     h3 {
       margin: 1.1rem 0 0.6rem;
       font-size: 1.02rem;
-      color: #1e293b;
+      color: var(--heading);
     }
     .kpi-grid {
       display: grid;
@@ -98,7 +227,7 @@
       margin-bottom: 1rem;
     }
     .kpi-card {
-      background: #f8fafc;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-left: 4px solid var(--accent);
       border-radius: 8px;
@@ -115,7 +244,7 @@
       font-size: 1.25rem;
       font-weight: 700;
       margin: 0.2rem 0;
-      color: #0f172a;
+      color: var(--heading);
     }
     .kpi-sub {
       font-size: 0.81rem;
@@ -144,14 +273,14 @@
     }
     .offline-banner {
       display: none;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-left: 4px solid #2563eb;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
       border-radius: 8px;
       padding: 0.55rem 0.9rem;
       margin-bottom: 1rem;
       font-size: 0.86rem;
-      color: #1e3a8a;
+      color: var(--text);
     }
     .svg-chart-wrap {
       position: relative;
@@ -171,7 +300,8 @@
       padding: 0.14rem 0.5rem;
       border: 1px solid var(--border);
       border-radius: 999px;
-      background: #fff;
+      background: var(--card);
+      color: var(--text);
       cursor: pointer;
       user-select: none;
     }
@@ -206,7 +336,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 0.75rem 1.2rem;
-      background: #f8fafc;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 0.7rem 0.95rem;
@@ -221,14 +351,14 @@
     }
     .ctrl-group > label.title {
       font-weight: 700;
-      color: #334155;
+      color: var(--heading);
       margin-right: 0.15rem;
     }
     .controls select, .controls input[type="text"] {
       padding: 0.28rem 0.5rem;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border-strong);
       border-radius: 5px;
-      background: #fff;
+      background: var(--card);
       font-size: 0.85rem;
       color: var(--text);
     }
@@ -237,9 +367,10 @@
       align-items: center;
       gap: 0.25rem;
       padding: 0.18rem 0.5rem;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
-      background: #fff;
+      background: var(--card);
+      color: var(--text);
       cursor: pointer;
       user-select: none;
     }
@@ -253,8 +384,8 @@
       padding: 0.38rem 0.85rem;
       border: 1px solid var(--border);
       border-radius: 6px;
-      background: #f8fafc;
-      color: #334155;
+      background: var(--surface-subtle);
+      color: var(--text);
       font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
@@ -297,17 +428,17 @@
       white-space: nowrap;
     }
     th {
-      background: #f8fafc;
+      background: var(--surface-subtle);
       font-weight: 700;
-      color: #334155;
+      color: var(--heading);
     }
     th.sortable {
       cursor: pointer;
       user-select: none;
     }
-    th.sortable:hover { background: #e2e8f0; }
+    th.sortable:hover { background: var(--hover-row); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tr:hover td { background: #f8fafc; }
+    tr:hover td { background: var(--hover-row); }
     .status-badge {
       display: inline-block;
       padding: 0.1rem 0.45rem;
@@ -322,7 +453,7 @@
     details.script-box, details.suite-box {
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: #f8fafc;
+      background: var(--surface-subtle);
       margin-bottom: 0.65rem;
     }
     details.script-box > summary, details.suite-box > summary {
@@ -330,7 +461,7 @@
       padding: 0.55rem 0.85rem;
       font-weight: 600;
       font-size: 0.9rem;
-      color: #0f172a;
+      color: var(--heading);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -341,7 +472,7 @@
     details.suite-box > summary::-webkit-details-marker { display: none; }
     details.suite-box > .suite-body {
       padding: 0.35rem 0.75rem 0.75rem;
-      background: #ffffff;
+      background: var(--card);
       border-top: 1px solid var(--border);
       border-radius: 0 0 8px 8px;
     }
@@ -358,10 +489,10 @@
     }
     .copy-btn {
       padding: 0.2rem 0.55rem;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border-strong);
       border-radius: 5px;
-      background: #ffffff;
-      color: #334155;
+      background: var(--card);
+      color: var(--text);
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
@@ -401,6 +532,16 @@
     <a href="#systems">Per-System Details</a>
     <a href="#runs">Full Run Table</a>
     <a href="#scripts">Build &amp; Run Scripts</a>
+    <div class="theme-switcher">
+      <label for="theme-select">Theme:</label>
+      <select id="theme-select" class="form-select form-select-sm" aria-label="Color theme">
+        <option value="blue">Bootstrap Blue</option>
+        <option value="indigo">Indigo</option>
+        <option value="teal">Teal</option>
+        <option value="amber">Amber</option>
+        <option value="dark">Dark Slate</option>
+      </select>
+    </div>
   </nav>
 
   <main>
@@ -2824,14 +2965,46 @@ run             ${prod_steps}</code></pre>
       DATA.gpu_counts.map((g, i) => [g, SHAPE_PALETTE[i % SHAPE_PALETTE.length]])
     );
 
-    function svgDashSwatch(dashKey, color = "#334155") {
-      const dash = DASH_SVG[dashKey] || "";
-      const dashAttr = dash ? ` stroke-dasharray="${dash}"` : "";
-      return `<svg width="22" height="10" viewBox="0 0 22 10" style="vertical-align:middle;flex-shrink:0;"><line x1="1" y1="5" x2="21" y2="5" stroke="${color}" stroke-width="2.2"${dashAttr} /></svg>`;
+    function getCssVar(name, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
     }
 
-    function svgShapeSwatch(shape, color = "#334155") {
-      return `<svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;flex-shrink:0;">${svgMarker(shape || "circle", 7, 7, 4.4, color)}</svg>`;
+    const THEME_STORAGE_KEY = "mace-bench-theme";
+    const themeSelectEl = document.getElementById("theme-select");
+    function applyReportTheme(theme, rerender = false) {
+      const valid = new Set(["blue", "indigo", "teal", "amber", "dark"]);
+      const chosen = valid.has(theme) ? theme : "blue";
+      document.documentElement.setAttribute("data-report-theme", chosen);
+      document.documentElement.setAttribute("data-bs-theme", chosen === "dark" ? "dark" : "light");
+      if (themeSelectEl && themeSelectEl.value !== chosen) themeSelectEl.value = chosen;
+      try { localStorage.setItem(THEME_STORAGE_KEY, chosen); } catch (_) {}
+      if (rerender && typeof renderExplorer === "function") {
+        renderExplorer();
+        renderBars();
+        renderStrong();
+        renderWeak();
+        renderSystemTab();
+      }
+    }
+    try {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme) applyReportTheme(savedTheme, false);
+    } catch (_) {}
+    if (themeSelectEl) {
+      themeSelectEl.addEventListener("change", () => applyReportTheme(themeSelectEl.value, true));
+    }
+
+    function svgDashSwatch(dashKey, color) {
+      const strokeCol = color || getCssVar("--chart-text", "#334155");
+      const dash = DASH_SVG[dashKey] || "";
+      const dashAttr = dash ? ` stroke-dasharray="${dash}"` : "";
+      return `<svg width="22" height="10" viewBox="0 0 22 10" style="vertical-align:middle;flex-shrink:0;"><line x1="1" y1="5" x2="21" y2="5" stroke="${strokeCol}" stroke-width="2.2"${dashAttr} /></svg>`;
+    }
+
+    function svgShapeSwatch(shape, color) {
+      const fillCol = color || getCssVar("--chart-text", "#334155");
+      return `<svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;flex-shrink:0;">${svgMarker(shape || "circle", 7, 7, 4.4, fillCol)}</svg>`;
     }
 
     function assignShapesByColor(domain, colorOf) {
@@ -2920,7 +3093,38 @@ run             ${prod_steps}</code></pre>
     function embedVega(containerId, spec) {
       const el = document.getElementById(containerId);
       if (!el) return Promise.resolve();
-      return window.vegaEmbed(el, spec, {
+      const textCol = getCssVar("--chart-text", "#334155");
+      const gridCol = getCssVar("--chart-grid", "#e2e8f0");
+      const axisCol = getCssVar("--chart-axis", "#cbd5e1");
+      const themedSpec = {
+        ...spec,
+        background: "transparent",
+        config: {
+          ...(spec.config || {}),
+          axis: {
+            domainColor: axisCol,
+            gridColor: gridCol,
+            tickColor: axisCol,
+            labelColor: textCol,
+            titleColor: textCol,
+            ...((spec.config && spec.config.axis) || {}),
+          },
+          legend: {
+            labelColor: textCol,
+            titleColor: textCol,
+            ...((spec.config && spec.config.legend) || {}),
+          },
+          title: {
+            color: getCssVar("--heading", "#0f172a"),
+            ...((spec.config && spec.config.title) || {}),
+          },
+          view: {
+            stroke: axisCol,
+            ...((spec.config && spec.config.view) || {}),
+          },
+        },
+      };
+      return window.vegaEmbed(el, themedSpec, {
         actions: { export: true, source: false, compiled: false, editor: false },
         renderer: "svg",
       });
@@ -2989,30 +3193,36 @@ run             ${prod_steps}</code></pre>
         const xTicks = opts.xTickVals ? opts.xTickVals : makeTicks(xMin, xMax, xType === "log");
         const yTicks = makeTicks(yMin, yMax, yType === "log");
 
+        const gridCol = getCssVar("--chart-grid", "#e2e8f0");
+        const axisCol = getCssVar("--chart-axis", "#cbd5e1");
+        const textCol = getCssVar("--chart-text", "#334155");
+        const headingCol = getCssVar("--heading", "#0f172a");
+        const idealCol = getCssVar("--chart-ideal", "#111827");
+
         let svgParts = [`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;font-family:inherit;">`];
         if (title) {
-          svgParts.push(`<text x="${W / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">${escHtml(title)}</text>`);
+          svgParts.push(`<text x="${W / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="${headingCol}">${escHtml(title)}</text>`);
         }
         // Grid + ticks
         xTicks.forEach(tv => {
           const px = mapX(tv);
           if (px < pad.l - 1 || px > pad.l + pw + 1) return;
-          svgParts.push(`<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${pad.t + ph}" stroke="#e2e8f0" stroke-dasharray="3,3" />`);
-          svgParts.push(`<text x="${px.toFixed(1)}" y="${pad.t + ph + 16}" text-anchor="middle" font-size="11" fill="#475569">${escHtml(fmtTick(tv))}</text>`);
+          svgParts.push(`<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${pad.t + ph}" stroke="${gridCol}" stroke-dasharray="3,3" />`);
+          svgParts.push(`<text x="${px.toFixed(1)}" y="${pad.t + ph + 16}" text-anchor="middle" font-size="11" fill="${textCol}">${escHtml(fmtTick(tv))}</text>`);
         });
         yTicks.forEach(tv => {
           const py = mapY(tv);
           if (py < pad.t - 1 || py > pad.t + ph + 1) return;
-          svgParts.push(`<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${pad.l + pw}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />`);
-          svgParts.push(`<text x="${pad.l - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#475569">${escHtml(fmtTick(tv))}</text>`);
+          svgParts.push(`<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${pad.l + pw}" y2="${py.toFixed(1)}" stroke="${gridCol}" stroke-dasharray="3,3" />`);
+          svgParts.push(`<text x="${pad.l - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="${textCol}">${escHtml(fmtTick(tv))}</text>`);
         });
-        svgParts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="#cbd5e1" />`);
-        svgParts.push(`<text x="${pad.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">${escHtml(xTitle)}</text>`);
-        svgParts.push(`<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="11.5" font-weight="600" fill="#1e293b">${escHtml(yTitle)}</text>`);
+        svgParts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="${axisCol}" />`);
+        svgParts.push(`<text x="${pad.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(xTitle)}</text>`);
+        svgParts.push(`<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(yTitle)}</text>`);
 
         if (idealLine && idealLine.points.length >= 2) {
           const ptsAttr = idealLine.points.map(p => `${mapX(p.x).toFixed(1)},${mapY(p.y).toFixed(1)}`).join(" ");
-          svgParts.push(`<polyline fill="none" stroke="#111827" stroke-width="1.5" stroke-dasharray="4,4" points="${ptsAttr}" />`);
+          svgParts.push(`<polyline fill="none" stroke="${idealCol}" stroke-width="1.5" stroke-dasharray="4,4" points="${ptsAttr}" />`);
         }
 
         const pointMeta = [];
@@ -3083,20 +3293,24 @@ run             ${prod_steps}</code></pre>
       const groupW = pw / Math.max(1, categories.length);
       const barW = Math.min(48, (groupW * 0.76) / Math.max(1, seriesList.length));
 
+      const gridCol = getCssVar("--chart-grid", "#e2e8f0");
+      const axisCol = getCssVar("--chart-axis", "#cbd5e1");
+      const textCol = getCssVar("--chart-text", "#334155");
+      const headingCol = getCssVar("--heading", "#0f172a");
       const yTicks = Array.from({ length: 6 }, (_, i) => (maxVal * i) / 5);
       let svgParts = [`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;font-family:inherit;">`];
       yTicks.forEach(tv => {
         const py = pad.t + ph - (tv / maxVal) * ph;
-        svgParts.push(`<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${pad.l + pw}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />`);
-        svgParts.push(`<text x="${pad.l - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#475569">${escHtml(fmtTick(tv))}</text>`);
+        svgParts.push(`<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${pad.l + pw}" y2="${py.toFixed(1)}" stroke="${gridCol}" stroke-dasharray="3,3" />`);
+        svgParts.push(`<text x="${pad.l - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="${textCol}">${escHtml(fmtTick(tv))}</text>`);
       });
-      svgParts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="#cbd5e1" />`);
-      svgParts.push(`<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="11.5" font-weight="600" fill="#1e293b">${escHtml(yTitle)}</text>`);
+      svgParts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="${axisCol}" />`);
+      svgParts.push(`<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(yTitle)}</text>`);
 
       const barMeta = [];
       categories.forEach((cat, cIdx) => {
         const gx = pad.l + (cIdx + 0.5) * groupW;
-        svgParts.push(`<text x="${gx.toFixed(1)}" y="${pad.t + ph + 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">${escHtml(cat)}</text>`);
+        svgParts.push(`<text x="${gx.toFixed(1)}" y="${pad.t + ph + 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(cat)}</text>`);
         seriesList.forEach((s, sIdx) => {
           const b = s.bars[cIdx];
           if (!b || !b.value) return;
@@ -3106,7 +3320,7 @@ run             ${prod_steps}</code></pre>
           const idx = barMeta.length;
           barMeta.push({ tip: b.tip });
           svgParts.push(`<rect class="svg-bar" data-idx="${idx}" x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${s.color}" style="cursor:pointer;" />`);
-          svgParts.push(`<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#334155">${escHtml(fmtTick(b.value))}</text>`);
+          svgParts.push(`<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="${textCol}">${escHtml(fmtTick(b.value))}</text>`);
         });
       });
       svgParts.push(`</svg>`);
@@ -3150,7 +3364,7 @@ run             ${prod_steps}</code></pre>
       const lbl = document.createElement("label");
       lbl.className = "pill-check";
       const chk = defaultGpus.has(g) ? "checked" : "";
-      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${g}" ${chk} /> ${svgShapeSwatch(GPU_SHAPE_MAP[g], "#334155")} ${g}G`;
+      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${g}" ${chk} /> ${svgShapeSwatch(GPU_SHAPE_MAP[g])} ${g}G`;
       expGpusDiv.appendChild(lbl);
     });
 
@@ -3170,7 +3384,7 @@ run             ${prod_steps}</code></pre>
       document.querySelectorAll(".exp-model-swatch").forEach(el => {
         const m = MODEL_MAP[el.dataset.label];
         if (multiSys) {
-          el.innerHTML = svgDashSwatch(m?.ls || "-", "#334155");
+          el.innerHTML = svgDashSwatch(m?.ls || "-");
         } else {
           el.innerHTML = `<span style="color:${m?.color || "#1f77b4"};font-weight:700;">●</span>`;
         }

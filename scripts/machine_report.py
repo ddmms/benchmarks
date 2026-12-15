@@ -3164,6 +3164,38 @@ def write_interactive_html(
     const DASH_VL = {{ "-": [1, 0], "--": [6, 4], "-.": [7, 3, 2, 3], ":": [2, 3] }};
     const SHAPE_VL = {{ "o": "circle", "s": "square", "^": "triangle-up", "D": "diamond", "v": "triangle-down", "P": "cross", "*": "star", "X": "cross" }};
     const SHAPE_PALETTE = ["circle", "square", "triangle-up", "diamond", "triangle-down", "cross", "triangle-right", "triangle-left"];
+    const VIRIDIS_STOPS = [
+      [68, 1, 84],
+      [72, 40, 120],
+      [62, 74, 137],
+      [49, 104, 142],
+      [38, 130, 142],
+      [31, 158, 137],
+      [53, 183, 121],
+      [109, 205, 89],
+      [180, 222, 44],
+      [253, 231, 37],
+    ];
+    function viridisColor(t) {{
+      const clamped = Math.max(0, Math.min(0.92, t));
+      const scaled = clamped * (VIRIDIS_STOPS.length - 1);
+      const i = Math.min(VIRIDIS_STOPS.length - 2, Math.floor(scaled));
+      const f = scaled - i;
+      const c0 = VIRIDIS_STOPS[i], c1 = VIRIDIS_STOPS[i + 1];
+      const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+      const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+      const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+      return `#${{[r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")}}`;
+    }}
+    function viridisMapForValues(vals) {{
+      const uniq = [...new Set(vals.map(Number).filter(v => v > 0))].sort((a, b) => a - b);
+      if (uniq.length <= 1) {{
+        return Object.fromEntries(uniq.map(v => [v, viridisColor(0.45)]));
+      }}
+      const logs = uniq.map(v => Math.log10(v));
+      const lo = logs[0], span = Math.max(1e-9, logs[logs.length - 1] - lo);
+      return Object.fromEntries(uniq.map((v, i) => [v, viridisColor(((logs[i] - lo) / span) * 0.92)]));
+    }}
     const GPU_SHAPE_MAP = Object.fromEntries(
       DATA.gpu_counts.map((g, i) => [g, SHAPE_PALETTE[i % SHAPE_PALETTE.length]])
     );
@@ -3826,7 +3858,8 @@ def write_interactive_html(
     DATA.models.forEach(m => {{
       const lbl = document.createElement("label");
       lbl.className = "pill-check";
-      lbl.innerHTML = `<input type="checkbox" class="scaling-model-cb" value="${{escHtml(m.label)}}" checked /> <span style="color:${{m.color}};font-weight:700;">●</span> ${{escHtml(m.label)}}`;
+      const sh = SHAPE_VL[m.marker] || "circle";
+      lbl.innerHTML = `<input type="checkbox" class="scaling-model-cb" value="${{escHtml(m.label)}}" checked /> ${{svgDashSwatch(m.ls || "-")}}${{svgShapeSwatch(sh)}} ${{escHtml(m.label)}}`;
       scalingModelsDiv.appendChild(lbl);
     }});
 
@@ -3845,11 +3878,10 @@ def write_interactive_html(
       const sysStrong = DATA.strong[sk] || {{}};
       const rows = [];
       const allGpus = new Set();
-      const dashKeys = ["-", "--", ":", "-.", "--"];
 
       Object.entries(sysStrong).forEach(([mLabel, sRows]) => {{
         if (!selModels.has(mLabel)) return;
-        const mStyle = MODEL_MAP[mLabel] || {{ color: "#1f77b4" }};
+        const mStyle = MODEL_MAP[mLabel] || {{ ls: "-", marker: "o" }};
         const byGrid = new Map();
         sRows.forEach(r => {{
           if (baseMode === "1" && r.base_gpus !== 1) return;
@@ -3863,22 +3895,34 @@ def write_interactive_html(
           const idxs = [0, Math.floor(keys.length * 0.25), Math.floor(keys.length * 0.5), Math.floor(keys.length * 0.75), keys.length - 1];
           pickKeys = [...new Set(idxs)].map(i => keys[i]);
         }}
-        pickKeys.forEach((k, idx) => {{
+        pickKeys.forEach(k => {{
           const arr = byGrid.get(k).sort((a, b) => a.gpus - b.gpus);
           const series = `${{mLabel}}: ${{arr[0].rep_label}} (${{arr[0].atoms.toLocaleString()}})`;
-          const dk = dashKeys[idx % dashKeys.length];
           arr.forEach(r => {{
             allGpus.add(r.gpus);
-            rows.push({{ ...r, model_label: mLabel, series, y_val: r[metric], color_val: mStyle.color, dash_key: dk }});
+            rows.push({{
+              ...r,
+              model_label: mLabel,
+              series,
+              y_val: r[metric],
+              dash_key: mStyle.ls || "-",
+              shape_val: SHAPE_VL[mStyle.marker] || "circle",
+            }});
           }});
         }});
       }});
 
+      const atomColors = viridisMapForValues(rows.map(r => r.atoms));
+      rows.forEach(r => {{ r.color_val = atomColors[r.atoms] || viridisColor(0.45); }});
+
       const sortedG = [...allGpus].sort((a, b) => a - b);
-      const seriesDomain = [...new Set(rows.map(r => r.series))];
+      const seriesDomain = [...new Set(rows.map(r => r.series))].sort((a, b) => {{
+        const ra = rows.find(r => r.series === a), rb = rows.find(r => r.series === b);
+        return (ra.atoms - rb.atoms) || ra.model_label.localeCompare(rb.model_label);
+      }});
       const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
-      const seriesShapes = assignShapesByColor(seriesDomain, s => rows.find(r => r.series === s).color_val);
+      const seriesShapes = seriesDomain.map(s => rows.find(r => r.series === s).shape_val || "circle");
       const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
       const yTitle = metric === "efficiency_pct" ? "Parallel Efficiency (%)" : "Speedup (x)";
 
@@ -3983,32 +4027,43 @@ def write_interactive_html(
       const sysWeak = DATA.weak[sk] || {{}};
       const rows = [];
       const allGpus = new Set();
-      const dashKeys = ["-", "--", ":", "-.", "--"];
 
       Object.entries(sysWeak).forEach(([mLabel, apgMap]) => {{
         if (!selModels.has(mLabel)) return;
-        const mStyle = MODEL_MAP[mLabel] || {{ color: "#1f77b4" }};
+        const mStyle = MODEL_MAP[mLabel] || {{ ls: "-", marker: "o" }};
         let apgs = Object.keys(apgMap).filter(a => baseMode !== "1" || apgMap[a][0].base_gpus === 1).sort((a, b) => Number(a) - Number(b));
         if (apgs.length > 5) {{
           const idxs = [0, Math.floor(apgs.length * 0.25), Math.floor(apgs.length * 0.5), Math.floor(apgs.length * 0.75), apgs.length - 1];
           apgs = [...new Set(idxs)].map(i => apgs[i]);
         }}
-        apgs.forEach((apg, idx) => {{
+        apgs.forEach(apg => {{
           const arr = apgMap[apg];
           const series = `${{mLabel}}: ${{Number(apg).toLocaleString()}}/GPU`;
-          const dk = dashKeys[idx % dashKeys.length];
           arr.forEach(r => {{
             allGpus.add(r.gpus);
-            rows.push({{ ...r, model_label: mLabel, series, y_val: r[metric], color_val: mStyle.color, dash_key: dk }});
+            rows.push({{
+              ...r,
+              model_label: mLabel,
+              series,
+              y_val: r[metric],
+              dash_key: mStyle.ls || "-",
+              shape_val: SHAPE_VL[mStyle.marker] || "circle",
+            }});
           }});
         }});
       }});
 
+      const apgColors = viridisMapForValues(rows.map(r => r.atoms_per_gpu));
+      rows.forEach(r => {{ r.color_val = apgColors[r.atoms_per_gpu] || viridisColor(0.45); }});
+
       const sortedG = [...allGpus].sort((a, b) => a - b);
-      const seriesDomain = [...new Set(rows.map(r => r.series))];
+      const seriesDomain = [...new Set(rows.map(r => r.series))].sort((a, b) => {{
+        const ra = rows.find(r => r.series === a), rb = rows.find(r => r.series === b);
+        return (ra.atoms_per_gpu - rb.atoms_per_gpu) || ra.model_label.localeCompare(rb.model_label);
+      }});
       const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
-      const seriesShapes = assignShapesByColor(seriesDomain, s => rows.find(r => r.series === s).color_val);
+      const seriesShapes = seriesDomain.map(s => rows.find(r => r.series === s).shape_val || "circle");
       const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
       const yTitle = metric === "weak_eff_pct" ? "Weak-Scaling Efficiency (%)" : "Simulation Speed (million steps / day)";
 

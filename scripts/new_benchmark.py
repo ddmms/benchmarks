@@ -174,6 +174,11 @@ def main() -> None:
     parser.add_argument("--polar-direct", action="store_true", help="Enable direct Ewald sum flag for MACE-POLAR.")
     parser.add_argument("--polar-cpu", action="store_true", help="Use CPU pair style symmetrix/mace/polar instead of symmetrix/mace/polar/cuda.")
     parser.add_argument("--pair-style", default="", help="Override complete LAMMPS pair_style arguments.")
+    parser.add_argument(
+        "--lmp-dir",
+        default="",
+        help="Optional default LAMMPS install prefix to embed as an overridable LMP_DIR in run scripts (omitted by default for auto-discovery).",
+    )
     parser.add_argument("--include-ase-check", action="store_true", help="Also generate ase-check.py.")
     parser.add_argument("--force", action="store_true", help="Overwrite existing files in target directory.")
     parser.add_argument("--dry-run", action="store_true", help="Show planned actions without writing files.")
@@ -263,6 +268,8 @@ def main() -> None:
     repo_root_rel = os.path.relpath(REPO_ROOT, out_dir)
     omp_threads = str(args.omp_threads or machine_meta.get("DEFAULT_OMP_THREADS", "8"))
 
+    lmp_dir_export = f'export LMP_DIR="${{LMP_DIR:-{args.lmp_dir}}}"\n' if args.lmp_dir else ""
+
     replacements = {
         "MACHINE_NAME": args.machine,
         "GPU_LABEL": gpu_label,
@@ -279,6 +286,7 @@ def main() -> None:
         "PAIR_STYLE": pair_style,
         "ASE_IMPORT": ase_import,
         "ASE_CALC_SETUP": ase_calc_setup,
+        "LMP_DIR_EXPORT": lmp_dir_export,
         "OMP_THREADS": omp_threads,
         "REPO_ROOT_REL": repo_root_rel,
         "TEMP": str(args.temp),

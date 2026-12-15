@@ -17,6 +17,7 @@ fi
 MACHINE_NAME="{{MACHINE_NAME}}"
 SYSTEM_KEY="{{SYSTEM_KEY}}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+{{LMP_DIR_EXPORT}}
 
 # shellcheck disable=SC1091
 source "$REPO_ROOT/templates/lammps-symmetrix/lammps-launch.sh"

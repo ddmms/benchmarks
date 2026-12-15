@@ -4,10 +4,14 @@ module load nvidia-hpc-sdk/25.11 ninja/1.13.2 cmake/4.3.3
 
 module list 
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 base=$PWD
 lammps=$base/lammps
 build=$base/build-symmetrix-gpu
-install=$base/lammps-symmetrix-gpu
+install="${INSTALL_DIR:-${LMP_DIR:-$base/lammps-symmetrix-gpu}}"
+if [[ "$install" != /* ]]; then
+  install="$PWD/$install"
+fi
 symmetrix=$base/symmetrix
 
 if [[ ! -d $lammps ]]; then
@@ -66,3 +70,5 @@ cmake \
 
 cmake --build $build -j$1 
 cmake --install $build 
+printf '%s\n' "$install" > "$script_dir/.lammps-install-dir"
+echo "Installed LAMMPS to: $install"

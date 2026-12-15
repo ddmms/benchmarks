@@ -13,6 +13,8 @@ benchmark_results/
 # Build artifacts
 cmake.log
 build-*/
+lammps-symmetrix-gpu/
+.lammps-install-dir
 
 # Python
 __pycache__/

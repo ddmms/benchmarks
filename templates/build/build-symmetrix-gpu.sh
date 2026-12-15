@@ -22,7 +22,10 @@ load_build_env
 BASE_DIR="${BASE_DIR:-$PWD}"
 LAMMPS_DIR="${LAMMPS_DIR:-$BASE_DIR/lammps}"
 BUILD_DIR="${BUILD_DIR:-$BASE_DIR/build-symmetrix-gpu}"
-INSTALL_DIR="${INSTALL_DIR:-$BASE_DIR/lammps-symmetrix-gpu}"
+INSTALL_DIR="${INSTALL_DIR:-${LMP_DIR:-$BASE_DIR/lammps-symmetrix-gpu}}"
+if [[ "$INSTALL_DIR" != /* ]]; then
+  INSTALL_DIR="$PWD/$INSTALL_DIR"
+fi
 SYMMETRIX_DIR="${SYMMETRIX_DIR:-$BASE_DIR/symmetrix}"
 LAMMPS_BRANCH="${LAMMPS_BRANCH:-develop}"
 
@@ -82,3 +85,9 @@ cmake \
 
 cmake --build "$BUILD_DIR" -j "$JOBS"
 cmake --install "$BUILD_DIR"
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+if [[ -n "${MACHINE_NAME:-}" && -d "${REPO_ROOT}/${MACHINE_NAME}/build" ]]; then
+  printf '%s\n' "$INSTALL_DIR" > "${REPO_ROOT}/${MACHINE_NAME}/build/.lammps-install-dir"
+fi
+echo "Installed LAMMPS to: ${INSTALL_DIR}"

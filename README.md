@@ -99,6 +99,8 @@ cd mary-coombs/runs/run-water-mh-1-omol-h100
 ./run-max.sh 1 1  # probe maximum single-GPU grid
 ```
 
+`run.sh` / `run-max.sh` auto-discover the LAMMPS binary from the build script's recorded install path (`.lammps-install-dir`), repo-local `lammps-symmetrix-gpu/` directories, or `PATH`. Override at runtime if needed via `LMP_DIR=/path/to/lammps-symmetrix-gpu ./run.sh 1 1` or `LMP_BIN=/path/to/lmp ./run.sh 1 1`.
+
 ### 3. Analyze Benchmark Logs
 
 ```bash

@@ -5822,6 +5822,7 @@ Velocities
     });
 
     const gpn = DATA.machine.gpus_per_node || 4;
+    const gpuDashKey = g => (g === 1 ? "-" : (g <= gpn ? "--" : ":"));
     const defaultGpus = new Set();
     if (DATA.gpu_counts.includes(1)) defaultGpus.add(1);
     const singleNodeMax = Math.max(...DATA.gpu_counts.filter(g => g <= gpn), 0);
@@ -5835,29 +5836,38 @@ Velocities
       const lbl = document.createElement("label");
       lbl.className = "pill-check";
       const chk = defaultGpus.has(g) ? "checked" : "";
-      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${g}" ${chk} /> ${svgShapeSwatch(GPU_SHAPE_MAP[g])} ${g}G`;
+      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${g}" ${chk} /> <span class="exp-gpu-swatch" data-gpus="${g}"></span> ${g}G`;
       expGpusDiv.appendChild(lbl);
     });
 
-    function updateExplorerControlSwatches(multiSys) {
+    function updateExplorerControlSwatches(colorByModel) {
       const sysTitle = document.getElementById("exp-systems-title");
       const modTitle = document.getElementById("exp-models-title");
       const gpuTitle = document.getElementById("exp-gpus-title");
-      if (sysTitle) sysTitle.textContent = multiSys ? "Systems (color):" : "Systems:";
-      if (modTitle) modTitle.textContent = multiSys ? "Models (line):" : "Models (color):";
-      if (gpuTitle) gpuTitle.textContent = "GPUs (shape):";
+      if (sysTitle) sysTitle.textContent = colorByModel ? "Systems:" : "Systems (color):";
+      if (modTitle) modTitle.textContent = colorByModel ? "Models (color):" : "Models (line):";
+      if (gpuTitle) gpuTitle.textContent = colorByModel ? "GPUs (line + shape):" : "GPUs (shape):";
 
       document.querySelectorAll(".exp-sys-swatch").forEach(el => {
         const s = SYS_MAP[el.dataset.key];
-        const col = multiSys ? (s?.color || "#1f77b4") : "#94a3b8";
+        const col = colorByModel ? "#94a3b8" : (s?.color || "#1f77b4");
         el.innerHTML = `<span style="color:${col};font-weight:700;">●</span>`;
       });
       document.querySelectorAll(".exp-model-swatch").forEach(el => {
         const m = MODEL_MAP[el.dataset.label];
-        if (multiSys) {
-          el.innerHTML = svgDashSwatch(m?.ls || "-");
-        } else {
+        if (colorByModel) {
           el.innerHTML = `<span style="color:${m?.color || "#1f77b4"};font-weight:700;">●</span>`;
+        } else {
+          el.innerHTML = svgDashSwatch(m?.ls || "-");
+        }
+      });
+      document.querySelectorAll(".exp-gpu-swatch").forEach(el => {
+        const g = Number(el.dataset.gpus);
+        const sh = GPU_SHAPE_MAP[g];
+        if (colorByModel) {
+          el.innerHTML = `${svgDashSwatch(gpuDashKey(g))}${svgShapeSwatch(sh)}`;
+        } else {
+          el.innerHTML = svgShapeSwatch(sh);
         }
       });
     }
@@ -5871,13 +5881,13 @@ Velocities
 
     function buildExplorerSpec() {
       const selSystems = new Set([...document.querySelectorAll(".exp-system-cb:checked")].map(el => el.value));
-      const multiSys = selSystems.size > 1;
       const yKey = document.getElementById("exp-y").value;
       const xKey = document.getElementById("exp-x").value;
       const scale = document.getElementById("exp-scale").value;
       const [xType, yType] = scale.split("-");
       const selModels = new Set([...document.querySelectorAll(".exp-model-cb:checked")].map(el => el.value));
       const selGpus = new Set([...document.querySelectorAll(".exp-gpu-cb:checked")].map(el => Number(el.value)));
+      const colorByModel = selSystems.size === 1 && selModels.size > 1;
 
       const rows = DATA.runs
         .filter(r => r.status === "completed" && selSystems.has(r.system_key) && selModels.has(r.model_label) && selGpus.has(r.gpus))
@@ -5886,9 +5896,9 @@ Velocities
           ...r,
           x_val: r[xKey],
           y_val: r[yKey],
-          series: multiSys ? `${r.system_label} | ${r.model_label} (${r.gpus}G)` : `${r.model_label} (${r.gpus}G)`,
-          color_val: multiSys ? (SYS_MAP[r.system_key]?.color || "#1f77b4") : (MODEL_MAP[r.model_label]?.color || "#1f77b4"),
-          dash_key: multiSys ? (MODEL_MAP[r.model_label]?.ls || "-") : (r.gpus === 1 ? "-" : (r.gpus <= gpn ? "--" : ":")),
+          series: colorByModel ? `${r.model_label} (${r.gpus}G)` : `${r.system_label} | ${r.model_label} (${r.gpus}G)`,
+          color_val: colorByModel ? (MODEL_MAP[r.model_label]?.color || "#1f77b4") : (SYS_MAP[r.system_key]?.color || "#1f77b4"),
+          dash_key: colorByModel ? gpuDashKey(r.gpus) : (MODEL_MAP[r.model_label]?.ls || "-"),
         }));
 
       const seriesDomain = [...new Set(rows.map(r => r.series))];
@@ -5949,7 +5959,8 @@ Velocities
 
     function renderExplorer() {
       const selSystemsCount = document.querySelectorAll(".exp-system-cb:checked").length;
-      updateExplorerControlSwatches(selSystemsCount > 1);
+      const selModelsCount = document.querySelectorAll(".exp-model-cb:checked").length;
+      updateExplorerControlSwatches(selSystemsCount === 1 && selModelsCount > 1);
       const spec = buildExplorerSpec();
       if (HAS_VEGA) {
         const { _shapeBySeries, ...cleanSpec } = spec;

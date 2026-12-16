@@ -3902,7 +3902,10 @@ def write_interactive_html(
       const o2 = document.createElement("option"); o2.value = s.key; o2.textContent = s.label; weakSysSel.appendChild(o2);
     }});
 
-    function renderAtomColorLegend(containerId, title, colorMap) {{
+    const strongHiddenAtoms = new Set();
+    const weakHiddenApgs = new Set();
+
+    function renderAtomColorLegend(containerId, title, colorMap, hiddenSet, onToggle) {{
       const el = document.getElementById(containerId);
       if (!el) return;
       const entries = Object.entries(colorMap || {{}})
@@ -3912,10 +3915,21 @@ def write_interactive_html(
         el.innerHTML = `<span class="muted">No matching series</span>`;
         return;
       }}
-      const items = entries.map(([val, col]) =>
-        `<span style="display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span style="display:inline-block;width:16px;height:4px;border-radius:2px;background:${{col}};"></span><span>${{fmtInt(val)}}</span></span>`
-      ).join("");
+      const items = entries.map(([val, col]) => {{
+        const chk = hiddenSet && hiddenSet.has(val) ? "" : "checked";
+        return `<label class="pill-check" style="padding:0.12rem 0.45rem;font-size:0.78rem;"><input type="checkbox" class="atom-toggle-cb" value="${{val}}" ${{chk}} /> <span style="display:inline-block;width:14px;height:4px;border-radius:2px;background:${{col}};"></span><span>${{fmtInt(val)}}</span></label>`;
+      }}).join("");
       el.innerHTML = `<span style="font-weight:700;color:var(--heading);">${{escHtml(title)}}:</span>${{items}}`;
+      if (hiddenSet && onToggle) {{
+        el.querySelectorAll(".atom-toggle-cb").forEach(cb => {{
+          cb.addEventListener("change", () => {{
+            const v = Number(cb.value);
+            if (cb.checked) hiddenSet.delete(v);
+            else hiddenSet.add(v);
+            onToggle();
+          }});
+        }});
+      }}
     }}
 
     function buildStrongSpec() {{
@@ -3924,8 +3938,7 @@ def write_interactive_html(
       const baseMode = document.getElementById("strong-base").value;
       const selModels = new Set([...document.querySelectorAll(".scaling-model-cb:checked")].map(el => el.value));
       const sysStrong = DATA.strong[sk] || {{}};
-      const rows = [];
-      const allGpus = new Set();
+      const candidateRows = [];
 
       Object.entries(sysStrong).forEach(([mLabel, sRows]) => {{
         if (!selModels.has(mLabel)) return;
@@ -3947,8 +3960,7 @@ def write_interactive_html(
           const arr = byGrid.get(k).sort((a, b) => a.gpus - b.gpus);
           const series = `${{mLabel}}: ${{arr[0].rep_label}} (${{arr[0].atoms.toLocaleString()}})`;
           arr.forEach(r => {{
-            allGpus.add(r.gpus);
-            rows.push({{
+            candidateRows.push({{
               ...r,
               model_label: mLabel,
               series,
@@ -3960,7 +3972,9 @@ def write_interactive_html(
         }});
       }});
 
-      const atomColors = viridisMapForValues(rows.map(r => r.atoms));
+      const atomColors = viridisMapForValues(candidateRows.map(r => r.atoms));
+      const rows = candidateRows.filter(r => !strongHiddenAtoms.has(r.atoms));
+      const allGpus = new Set(rows.map(r => r.gpus));
       rows.forEach(r => {{ r.color_val = atomColors[r.atoms] || viridisColor(0.45); }});
 
       const sortedG = [...allGpus].sort((a, b) => a - b);
@@ -4036,7 +4050,7 @@ def write_interactive_html(
 
     function renderStrong() {{
       const spec = buildStrongSpec();
-      renderAtomColorLegend("strong-atom-legend", "Atoms (Viridis)", spec._atomColors);
+      renderAtomColorLegend("strong-atom-legend", "Atoms (Viridis)", spec._atomColors, strongHiddenAtoms, renderStrong);
       if (HAS_VEGA) {{
         const cleanSpec = {{ ...spec }};
         delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries; delete cleanSpec._atomColors;
@@ -4076,8 +4090,7 @@ def write_interactive_html(
       const baseMode = document.getElementById("weak-base").value;
       const selModels = new Set([...document.querySelectorAll(".scaling-model-cb:checked")].map(el => el.value));
       const sysWeak = DATA.weak[sk] || {{}};
-      const rows = [];
-      const allGpus = new Set();
+      const candidateRows = [];
 
       Object.entries(sysWeak).forEach(([mLabel, apgMap]) => {{
         if (!selModels.has(mLabel)) return;
@@ -4091,8 +4104,7 @@ def write_interactive_html(
           const arr = apgMap[apg];
           const series = `${{mLabel}}: ${{Number(apg).toLocaleString()}}/GPU`;
           arr.forEach(r => {{
-            allGpus.add(r.gpus);
-            rows.push({{
+            candidateRows.push({{
               ...r,
               model_label: mLabel,
               series,
@@ -4104,7 +4116,9 @@ def write_interactive_html(
         }});
       }});
 
-      const apgColors = viridisMapForValues(rows.map(r => r.atoms_per_gpu));
+      const apgColors = viridisMapForValues(candidateRows.map(r => r.atoms_per_gpu));
+      const rows = candidateRows.filter(r => !weakHiddenApgs.has(r.atoms_per_gpu));
+      const allGpus = new Set(rows.map(r => r.gpus));
       rows.forEach(r => {{ r.color_val = apgColors[r.atoms_per_gpu] || viridisColor(0.45); }});
 
       const sortedG = [...allGpus].sort((a, b) => a - b);
@@ -4182,7 +4196,7 @@ def write_interactive_html(
 
     function renderWeak() {{
       const spec = buildWeakSpec();
-      renderAtomColorLegend("weak-atom-legend", "Atoms / GPU (Viridis)", spec._apgColors);
+      renderAtomColorLegend("weak-atom-legend", "Atoms / GPU (Viridis)", spec._apgColors, weakHiddenApgs, renderWeak);
       if (HAS_VEGA) {{
         const cleanSpec = {{ ...spec }};
         delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries; delete cleanSpec._apgColors;
@@ -4216,8 +4230,12 @@ def write_interactive_html(
       }});
     }}
 
-    ["strong-sys", "strong-metric", "strong-base"].forEach(id => document.getElementById(id).addEventListener("change", renderStrong));
-    ["weak-sys", "weak-metric", "weak-base"].forEach(id => document.getElementById(id).addEventListener("change", renderWeak));
+    strongSysSel.addEventListener("change", () => {{ strongHiddenAtoms.clear(); renderStrong(); }});
+    document.getElementById("strong-base").addEventListener("change", () => {{ strongHiddenAtoms.clear(); renderStrong(); }});
+    document.getElementById("strong-metric").addEventListener("change", renderStrong);
+    weakSysSel.addEventListener("change", () => {{ weakHiddenApgs.clear(); renderWeak(); }});
+    document.getElementById("weak-base").addEventListener("change", () => {{ weakHiddenApgs.clear(); renderWeak(); }});
+    document.getElementById("weak-metric").addEventListener("change", renderWeak);
     document.querySelectorAll(".scaling-model-cb").forEach(el => el.addEventListener("change", () => {{ renderStrong(); renderWeak(); }}));
 
     // Per-System Tabs (one graph pair per model)

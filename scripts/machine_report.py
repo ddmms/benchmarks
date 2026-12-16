@@ -3077,6 +3077,7 @@ def write_interactive_html(
               </select>
             </div>
           </div>
+          <div id="strong-atom-legend" class="controls" style="padding:0.45rem 0.75rem;font-size:0.8rem;gap:0.4rem 0.85rem;"></div>
           <div id="chart-strong" class="chart-box"></div>
         </div>
         <div>
@@ -3102,6 +3103,7 @@ def write_interactive_html(
               </select>
             </div>
           </div>
+          <div id="weak-atom-legend" class="controls" style="padding:0.45rem 0.75rem;font-size:0.8rem;gap:0.4rem 0.85rem;"></div>
           <div id="chart-weak" class="chart-box"></div>
         </div>
       </div>
@@ -3900,6 +3902,22 @@ def write_interactive_html(
       const o2 = document.createElement("option"); o2.value = s.key; o2.textContent = s.label; weakSysSel.appendChild(o2);
     }});
 
+    function renderAtomColorLegend(containerId, title, colorMap) {{
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const entries = Object.entries(colorMap || {{}})
+        .map(([k, col]) => [Number(k), col])
+        .sort((a, b) => a[0] - b[0]);
+      if (!entries.length) {{
+        el.innerHTML = `<span class="muted">No matching series</span>`;
+        return;
+      }}
+      const items = entries.map(([val, col]) =>
+        `<span style="display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;"><span style="display:inline-block;width:16px;height:4px;border-radius:2px;background:${{col}};"></span><span>${{fmtInt(val)}}</span></span>`
+      ).join("");
+      el.innerHTML = `<span style="font-weight:700;color:var(--heading);">${{escHtml(title)}}:</span>${{items}}`;
+    }}
+
     function buildStrongSpec() {{
       const sk = strongSysSel.value;
       const metric = document.getElementById("strong-metric").value;
@@ -4012,14 +4030,16 @@ def write_interactive_html(
         _yTitle: yTitle,
         _metric: metric,
         _shapeBySeries: shapeBySeries,
+        _atomColors: atomColors,
       }};
     }}
 
     function renderStrong() {{
       const spec = buildStrongSpec();
+      renderAtomColorLegend("strong-atom-legend", "Atoms (Viridis)", spec._atomColors);
       if (HAS_VEGA) {{
         const cleanSpec = {{ ...spec }};
-        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries;
+        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries; delete cleanSpec._atomColors;
         embedVega("chart-strong", cleanSpec);
         return;
       }}
@@ -4156,14 +4176,16 @@ def write_interactive_html(
         _yTitle: yTitle,
         _metric: metric,
         _shapeBySeries: shapeBySeries,
+        _apgColors: apgColors,
       }};
     }}
 
     function renderWeak() {{
       const spec = buildWeakSpec();
+      renderAtomColorLegend("weak-atom-legend", "Atoms / GPU (Viridis)", spec._apgColors);
       if (HAS_VEGA) {{
         const cleanSpec = {{ ...spec }};
-        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries;
+        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries; delete cleanSpec._apgColors;
         embedVega("chart-weak", cleanSpec);
         return;
       }}

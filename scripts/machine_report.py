@@ -150,6 +150,7 @@ class EnrichedRecord:
     loop_time_s: Optional[float]
     msteps_per_day: Optional[float]
     timesteps_per_s: Optional[float]
+    ms_per_step: Optional[float]
     katom_step_per_s: Optional[float]
     katom_step_per_s_per_gpu: Optional[float]
     mem_mb_per_rank: Optional[float]
@@ -647,6 +648,7 @@ def discover_and_parse(
                     loop_time_s=r.loop_time_s,
                     msteps_per_day=(r.timesteps_per_s * 86400.0) / 1e6 if r.timesteps_per_s is not None else None,
                     timesteps_per_s=r.timesteps_per_s,
+                    ms_per_step=(1000.0 / r.timesteps_per_s) if (r.timesteps_per_s is not None and r.timesteps_per_s > 0) else None,
                     katom_step_per_s=r.katom_step_per_s,
                     katom_step_per_s_per_gpu=r.katom_step_per_s_per_gpu,
                     mem_mb_per_rank=r.mem_mb_per_rank,
@@ -1961,13 +1963,14 @@ def _build_report_lines(
                 continue
             lines.append(f"### {s_label} — {m_lbl}\n")
             lines.append(
-                "| Grid | Atoms | GPUs | Nodes | Status | Loop (s) | Steps/s | Msteps/day | katom-step/s | katom-s/GPU | Mem (MB) | Wall |"
+                "| Grid | Atoms | GPUs | Nodes | Status | Loop (s) | Steps/s | ms/step | Msteps/day | katom-step/s | katom-s/GPU | Mem (MB) | Wall |"
             )
-            lines.append("|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---|")
+            lines.append("|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---|")
             for r in raw_sub:
                 lines.append(
                     f"| `{r.rep_label}` | {r.atoms:,} | {r.gpus} | {r.nodes} | {r.status} | "
                     f"{al.fmt_opt(r.loop_time_s, '.2f')} | {al.fmt_opt(r.timesteps_per_s, '.2f')} | "
+                    f"{al.fmt_opt(r.ms_per_step, '.3f')} | "
                     f"{al.fmt_opt(r.msteps_per_day, '.3f')} | {al.fmt_opt(r.katom_step_per_s, '.1f')} | "
                     f"{al.fmt_opt(r.katom_step_per_s_per_gpu, '.1f')} | {al.fmt_opt(r.mem_mb_per_rank, '.1f')} | "
                     f"{r.wall_time or '—'} |"
@@ -2027,6 +2030,7 @@ def _build_html_payload(
             "nodes": r.nodes,
             "status": r.status,
             "timesteps_per_s": r.timesteps_per_s,
+            "ms_per_step": r.ms_per_step,
             "msteps_per_day": r.msteps_per_day,
             "katom_step_per_s": r.katom_step_per_s,
             "katom_step_per_s_per_gpu": r.katom_step_per_s_per_gpu,
@@ -2059,6 +2063,7 @@ def _build_html_payload(
                 for sr in srows:
                     d = {k: v for k, v in sr.items() if k not in ("pair_pct", "comm_pct", "ns_per_day")}
                     d["msteps_per_day"] = sr.get("ns_per_day")
+                    d["ms_per_step"] = (86.4 / d["msteps_per_day"]) if d["msteps_per_day"] and d["msteps_per_day"] > 0 else None
                     clean_srows.append(d)
                 strong_payload[sk][m_lbl] = clean_srows
             wseries = al.build_weak_scaling(comp_m)
@@ -2069,6 +2074,7 @@ def _build_html_payload(
                     for wr in wrows:
                         d = {wk: wv for wk, wv in wr.items() if wk not in ("pair_pct", "comm_pct", "ns_per_day")}
                         d["msteps_per_day"] = wr.get("ns_per_day")
+                        d["ms_per_step"] = (86.4 / d["msteps_per_day"]) if d["msteps_per_day"] and d["msteps_per_day"] > 0 else None
                         clean_wrows.append(d)
                     clean_w[str(k)] = clean_wrows
                 weak_payload[sk][m_lbl] = clean_w
@@ -2987,6 +2993,7 @@ def write_interactive_html(
           <label class="title" for="exp-y">Y Metric:</label>
           <select id="exp-y">
             <option value="msteps_per_day" selected>Simulation Speed (million steps/day)</option>
+            <option value="ms_per_step">Time per Step (ms/step)</option>
             <option value="katom_step_per_s">Aggregate Throughput (katom-step/s)</option>
             <option value="katom_step_per_s_per_gpu">Per-GPU Throughput (katom-step/s/GPU)</option>
             <option value="loop_time_s">Loop Time (s)</option>
@@ -3084,6 +3091,7 @@ def write_interactive_html(
               <select id="weak-metric">
                 <option value="weak_eff_pct">Weak-Scaling Efficiency (%)</option>
                 <option value="msteps_per_day">Simulation Speed (million steps/day)</option>
+                <option value="ms_per_step">Time per Step (ms/step)</option>
               </select>
             </div>
             <div class="ctrl-group">
@@ -3142,6 +3150,7 @@ def write_interactive_html(
               <th class="sortable" data-col="status">Status</th>
               <th class="sortable num" data-col="loop_time_s">Loop (s)</th>
               <th class="sortable num" data-col="timesteps_per_s">Steps/s</th>
+              <th class="sortable num" data-col="ms_per_step">ms/step</th>
               <th class="sortable num" data-col="msteps_per_day">Msteps/day</th>
               <th class="sortable num" data-col="katom_step_per_s">katom-step/s</th>
               <th class="sortable num" data-col="katom_step_per_s_per_gpu">katom-s/GPU</th>
@@ -3663,6 +3672,7 @@ def write_interactive_html(
     const Y_TITLES = {{
       katom_step_per_s: "Aggregate Throughput (katom-step / s)",
       msteps_per_day: "Simulation Speed (million steps / day)",
+      ms_per_step: "Time per Step (ms / step)",
       katom_step_per_s_per_gpu: "Per-GPU Throughput (katom-step / s / GPU)",
       loop_time_s: "Loop Time (s)",
     }};
@@ -3703,6 +3713,7 @@ def write_interactive_html(
         {{ field: "gpus", type: "quantitative", title: "GPUs" }},
         {{ field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" }},
         {{ field: "timesteps_per_s", type: "quantitative", title: "Steps/s", format: ",.2f" }},
+        {{ field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" }},
         {{ field: "katom_step_per_s", type: "quantitative", title: "katom-step/s", format: ",.1f" }},
         {{ field: "katom_step_per_s_per_gpu", type: "quantitative", title: "katom-s/GPU", format: ",.1f" }},
         {{ field: "mem_mb_per_rank", type: "quantitative", title: "Mem/Rank (MB)", format: ",.1f" }},
@@ -3773,7 +3784,7 @@ def write_interactive_html(
           points: arr.map(r => ({{
             x: r.x_val,
             y: r.y_val,
-            tip: `<strong>${{escHtml(r.system_label)}} | ${{escHtml(r.model_label)}}</strong><br>Grid: <code>${{escHtml(r.rep_label)}}</code> (${{fmtInt(r.atoms)}} atoms)<br>GPUs: ${{r.gpus}} (${{fmtNum(r.atoms_per_gpu, 0)}} atoms/GPU)<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day (${{fmtNum(r.timesteps_per_s, 1)}} steps/s)<br>Throughput: ${{fmtNum(r.katom_step_per_s, 1)}} katom-step/s (${{fmtNum(r.katom_step_per_s_per_gpu, 1)}}/GPU)<br>Mem/Rank: ${{fmtNum(r.mem_mb_per_rank, 1)}} MB`,
+            tip: `<strong>${{escHtml(r.system_label)}} | ${{escHtml(r.model_label)}}</strong><br>Grid: <code>${{escHtml(r.rep_label)}}</code> (${{fmtInt(r.atoms)}} atoms)<br>GPUs: ${{r.gpus}} (${{fmtNum(r.atoms_per_gpu, 0)}} atoms/GPU)<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day (${{fmtNum(r.timesteps_per_s, 1)}} steps/s, ${{fmtNum(r.ms_per_step, 3)}} ms/step)<br>Throughput: ${{fmtNum(r.katom_step_per_s, 1)}} katom-step/s (${{fmtNum(r.katom_step_per_s_per_gpu, 1)}}/GPU)<br>Mem/Rank: ${{fmtNum(r.mem_mb_per_rank, 1)}} MB`,
           }})),
         }};
       }});
@@ -3985,6 +3996,7 @@ def write_interactive_html(
               {{ field: "efficiency_pct", type: "quantitative", title: "Efficiency (%)", format: ".1f" }},
               {{ field: "speedup", type: "quantitative", title: "Speedup (x)", format: ".2f" }},
               {{ field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" }},
+              {{ field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" }},
             ],
           }},
         }}
@@ -4024,7 +4036,7 @@ def write_interactive_html(
         points: arr.map(r => ({{
           x: r.gpus,
           y: r.y_val,
-          tip: `<strong>${{escHtml(r.model_label)}} | <code>${{escHtml(r.rep_label)}}</code></strong><br>Atoms: ${{fmtInt(r.atoms)}} | GPUs: ${{r.gpus}} (base ${{r.base_gpus}}G)<br>Efficiency: ${{fmtNum(r.efficiency_pct, 1)}}% | Speedup: ${{fmtNum(r.speedup, 2)}}x<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day`,
+          tip: `<strong>${{escHtml(r.model_label)}} | <code>${{escHtml(r.rep_label)}}</code></strong><br>Atoms: ${{fmtInt(r.atoms)}} | GPUs: ${{r.gpus}} (base ${{r.base_gpus}}G)<br>Efficiency: ${{fmtNum(r.efficiency_pct, 1)}}% | Speedup: ${{fmtNum(r.speedup, 2)}}x<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day (${{fmtNum(r.ms_per_step, 3)}} ms/step)`,
         }})),
       }}));
       renderSvgScatter("chart-strong", {{
@@ -4084,7 +4096,9 @@ def write_interactive_html(
       const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
       const seriesShapes = seriesDomain.map(s => rows.find(r => r.series === s).shape_val || "circle");
       const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
-      const yTitle = metric === "weak_eff_pct" ? "Weak-Scaling Efficiency (%)" : "Simulation Speed (million steps / day)";
+      const yTitle = metric === "weak_eff_pct"
+        ? "Weak-Scaling Efficiency (%)"
+        : (metric === "ms_per_step" ? "Time per Step (ms / step)" : "Simulation Speed (million steps / day)");
 
       const layers = [];
       if (sortedG.length && metric === "weak_eff_pct") {{
@@ -4125,6 +4139,7 @@ def write_interactive_html(
               {{ field: "gpus", type: "quantitative", title: "GPUs" }},
               {{ field: "weak_eff_pct", type: "quantitative", title: "Weak Eff (%)", format: ".1f" }},
               {{ field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" }},
+              {{ field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" }},
               {{ field: "katom_step_per_s", type: "quantitative", title: "katom-step/s", format: ",.1f" }},
             ],
           }},
@@ -4165,7 +4180,7 @@ def write_interactive_html(
         points: arr.map(r => ({{
           x: r.gpus,
           y: r.y_val,
-          tip: `<strong>${{escHtml(r.model_label)}} | ${{fmtInt(r.atoms_per_gpu)}} atoms/GPU</strong><br>GPUs: ${{r.gpus}} (<code>${{escHtml(r.rep_label)}}</code>, ${{fmtInt(r.atoms)}} atoms)<br>Weak Eff: ${{fmtNum(r.weak_eff_pct, 1)}}%<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day`,
+          tip: `<strong>${{escHtml(r.model_label)}} | ${{fmtInt(r.atoms_per_gpu)}} atoms/GPU</strong><br>GPUs: ${{r.gpus}} (<code>${{escHtml(r.rep_label)}}</code>, ${{fmtInt(r.atoms)}} atoms)<br>Weak Eff: ${{fmtNum(r.weak_eff_pct, 1)}}%<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day (${{fmtNum(r.ms_per_step, 3)}} ms/step)`,
         }})),
       }}));
       renderSvgScatter("chart-weak", {{
@@ -4217,6 +4232,7 @@ def write_interactive_html(
         {{ field: "atoms_per_gpu", type: "quantitative", title: "Atoms/GPU", format: ",.0f" }},
         {{ field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" }},
         {{ field: "timesteps_per_s", type: "quantitative", title: "Steps/s", format: ",.2f" }},
+        {{ field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" }},
         {{ field: "katom_step_per_s", type: "quantitative", title: "katom-step/s", format: ",.1f" }},
         {{ field: "katom_step_per_s_per_gpu", type: "quantitative", title: "katom-s/GPU", format: ",.1f" }},
         {{ field: "mem_mb_per_rank", type: "quantitative", title: "Mem/Rank (MB)", format: ",.1f" }},
@@ -4335,7 +4351,7 @@ def write_interactive_html(
               points: sub.map(r => ({{
                 x: r.atoms,
                 y: r.msteps_per_day,
-                tip: `<strong>${{escHtml(m.label)}} (${{g}}G)</strong><br>Grid: <code>${{escHtml(r.rep_label)}}</code> (${{fmtInt(r.atoms)}} atoms)<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day<br>Throughput: ${{fmtNum(r.katom_step_per_s, 1)}} katom-step/s<br>Mem/Rank: ${{fmtNum(r.mem_mb_per_rank, 1)}} MB`,
+                tip: `<strong>${{escHtml(m.label)}} (${{g}}G)</strong><br>Grid: <code>${{escHtml(r.rep_label)}}</code> (${{fmtInt(r.atoms)}} atoms)<br>Speed: ${{fmtNum(r.msteps_per_day, 3)}} Msteps/day (${{fmtNum(r.ms_per_step, 3)}} ms/step)<br>Throughput: ${{fmtNum(r.katom_step_per_s, 1)}} katom-step/s<br>Mem/Rank: ${{fmtNum(r.mem_mb_per_rank, 1)}} MB`,
               }})),
             }};
           }});
@@ -4431,6 +4447,7 @@ def write_interactive_html(
           <td><span class="status-badge ${{stCls}}">${{escHtml(r.status)}}</span></td>
           <td class="num">${{fmtNum(r.loop_time_s, 2)}}</td>
           <td class="num">${{fmtNum(r.timesteps_per_s, 2)}}</td>
+          <td class="num">${{fmtNum(r.ms_per_step, 3)}}</td>
           <td class="num">${{fmtNum(r.msteps_per_day, 3)}}</td>
           <td class="num">${{fmtNum(r.katom_step_per_s, 1)}}</td>
           <td class="num">${{fmtNum(r.katom_step_per_s_per_gpu, 1)}}</td>

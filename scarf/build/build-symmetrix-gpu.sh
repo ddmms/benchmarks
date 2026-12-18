@@ -9,14 +9,10 @@ module list
 
 # spack load ninja
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 base=$PWD
 lammps=$base/lammps
 build=$base/build-symmetrix-gpu
-install="${INSTALL_DIR:-${LMP_DIR:-$base/lammps-symmetrix-gpu}}"
-if [[ "$install" != /* ]]; then
-  install="$PWD/$install"
-fi
+install=$base/lammps-symmetrix-gpu
 symmetrix=$base/symmetrix
 
 if [[ ! -d $lammps ]]; then
@@ -75,5 +71,3 @@ cmake \
 
 cmake --build $build -j$1 
 cmake --install $build 
-printf '%s\n' "$install" > "$script_dir/.lammps-install-dir"
-echo "Installed LAMMPS to: $install"

@@ -13,6 +13,8 @@ benchmark_results/
 # Build artifacts
 cmake.log
 build-*/
+*.o
+scarf/build/test_cuda_mpi
 lammps-symmetrix-gpu/
 .lammps-install-dir
 

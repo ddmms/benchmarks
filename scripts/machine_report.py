@@ -575,6 +575,82 @@ def parse_extra_log_meta(path: Path) -> tuple[Optional[float], Optional[float], 
     )
 
 
+def _parse_bash_array(text: str, var_name: str) -> list[str]:
+    """Extract quoted or bare tokens from a bash array assignment like VAR=( ... )."""
+    m = re.search(rf"^{var_name}=\((.*?)\)", text, re.M | re.S)
+    if not m:
+        return []
+    body = re.sub(r"#[^\n]*", "", m.group(1))
+    tokens: list[str] = []
+    for q1, q2, bare in re.findall(r'"([^"]+)"|\'([^\']+)\'|([^\s]+)', body):
+        tok = q1 or q2 or bare
+        if tok:
+            tokens.append("x".join(tok.split()))
+    return tokens
+
+
+def load_template_grids() -> dict[str, dict[str, object]]:
+    """Load allowed grid definitions per system_key from templates/systems/*/system.env."""
+    sys_root = REPO_ROOT / "templates" / "systems"
+    result: dict[str, dict[str, object]] = {}
+    if not sys_root.is_dir():
+        return result
+    for sdir in sorted(sys_root.iterdir()):
+        env_path = sdir / "system.env"
+        if not sdir.is_dir() or not env_path.is_file():
+            continue
+        text = env_path.read_text(errors="replace")
+        base_grids = set(_parse_bash_array(text, "CUBIC_GRIDS"))
+        base_grids.update(_parse_bash_array(text, "EXTRA_GRIDS_1GPU"))
+        weak_bases = [int(x) for x in _parse_bash_array(text, "WEAK_BASES") if x.isdigit()]
+        extras_by_gpu: dict[int, set[str]] = {}
+        for g_min in (2, 3, 4, 8, 16):
+            extras_by_gpu[g_min] = set(_parse_bash_array(text, f"EXTRA_GRIDS_{g_min}GPU"))
+        max_m = re.search(r'^MAX_GRID="([^"]+)"', text, re.M)
+        max_grid = "x".join(max_m.group(1).split()) if max_m else ""
+        result[sdir.name] = {
+            "base": base_grids,
+            "weak_bases": weak_bases,
+            "extras": extras_by_gpu,
+            "max_grid": max_grid,
+        }
+    return result
+
+
+def filter_records_to_template_grids(records: list[EnrichedRecord]) -> list[EnrichedRecord]:
+    """Filter parsed records to only grids defined in templates/systems/*/system.env."""
+    spec_by_sys = load_template_grids()
+    if not spec_by_sys:
+        return records
+    kept: list[EnrichedRecord] = []
+    for r in records:
+        spec = spec_by_sys.get(r.system_key)
+        if spec is None:
+            kept.append(r)
+            continue
+        allowed: set[str] = set(spec["base"])  # type: ignore[arg-type]
+        if r.gpus == 1 and spec["max_grid"]:
+            allowed.add(str(spec["max_grid"]))
+        extras: dict[int, set[str]] = spec["extras"]  # type: ignore[assignment]
+        for g_min, gset in extras.items():
+            if r.gpus >= g_min:
+                allowed.update(gset)
+        for n in spec["weak_bases"]:  # type: ignore[attr-defined]
+            if r.gpus >= 2:
+                allowed.add(f"{n}x{n}x{2 * n}")
+            if r.gpus >= 3:
+                allowed.add(f"{n}x{n}x{3 * n}")
+            if r.gpus >= 4:
+                allowed.add(f"{2 * n}x{2 * n}x{n}")
+            if r.gpus >= 8:
+                allowed.add(f"{2 * n}x{2 * n}x{2 * n}")
+            if r.gpus >= 16:
+                allowed.add(f"{2 * n}x{2 * n}x{4 * n}")
+        if r.rep_label in allowed:
+            kept.append(r)
+    return kept
+
+
 def discover_and_parse(
     machine_dir: Path,
     pattern: str,
@@ -4966,6 +5042,11 @@ def main() -> None:
         help="Omit external Vega-Lite CDN scripts in report.html and use the built-in zero-dependency interactive SVG engine.",
     )
     parser.add_argument(
+        "--all-grids",
+        action="store_true",
+        help="Include all discovered log-* grids instead of pruning to templates/systems/*/system.env.",
+    )
+    parser.add_argument(
         "--publish-pages",
         nargs="?",
         const=Path("docs"),
@@ -4988,6 +5069,11 @@ def main() -> None:
     hw, gpus_per_node, records = discover_and_parse(
         machine_dir, args.pattern, args.gpus_per_node
     )
+    if not args.all_grids:
+        before_n = len(records)
+        records = filter_records_to_template_grids(records)
+        if len(records) != before_n:
+            print(f"Pruned grids to templates/systems/*/system.env: {before_n} -> {len(records)} runs")
     series_stats = compute_series_stats(records)
     comp_rows = build_model_comparison(records)
     scripts_bundle = collect_machine_scripts(

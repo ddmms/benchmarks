@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light" data-report-theme="blue">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scarf Nvhpc — LAMMPS + Symmetrix MACE Benchmark Report</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+  <style>
+    :root,
+    [data-report-theme="blue"] {
+      --bs-primary: #0d6efd;
+      --bs-primary-rgb: 13, 110, 253;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --surface-subtle: #f8fafc;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #1b2430;
+      --heading: #0f172a;
+      --muted: #5b6778;
+      --border: #dfe5ee;
+      --border-strong: #cbd5e1;
+      --accent: #0d6efd;
+      --accent-hover: #0b5ed7;
+      --accent-soft: #e7f1ff;
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #0d6efd 135%);
+      --hero-sub: #dbeafe;
+      --code-bg: #eef2f6;
+      --hover-row: #f1f5f9;
+      --chart-grid: #e2e8f0;
+      --chart-axis: #cbd5e1;
+      --chart-text: #334155;
+      --chart-ideal: #111827;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --bs-body-bg: var(--bg);
+      --bs-body-color: var(--text);
+      --bs-border-color: var(--border);
+      --bs-heading-color: var(--heading);
+      --bs-link-color: var(--accent);
+      --bs-code-color: var(--accent);
+    }
+    [data-report-theme="indigo"] {
+      --bs-primary: #6610f2;
+      --bs-primary-rgb: 102, 16, 242;
+      --bg: #f6f5fc;
+      --card: #ffffff;
+      --surface-subtle: #faf9ff;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #1e1b2e;
+      --heading: #161130;
+      --muted: #5f5b78;
+      --border: #e2ddf2;
+      --border-strong: #cdc5e8;
+      --accent: #6610f2;
+      --accent-hover: #520dc2;
+      --accent-soft: #f0e7ff;
+      --hero-bg: linear-gradient(135deg, #1a103d 0%, #6610f2 135%);
+      --hero-sub: #e9d8fd;
+      --code-bg: #efecf8;
+      --hover-row: #f5f3ff;
+    }
+    [data-report-theme="teal"] {
+      --bs-primary: #0d9488;
+      --bs-primary-rgb: 13, 148, 136;
+      --bg: #f3f9f8;
+      --card: #ffffff;
+      --surface-subtle: #f7fbfa;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #162624;
+      --heading: #0c1f1d;
+      --muted: #526a67;
+      --border: #d5e7e4;
+      --border-strong: #b8d6d1;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --accent-soft: #e6f7f5;
+      --hero-bg: linear-gradient(135deg, #0b2926 0%, #0d9488 135%);
+      --hero-sub: #ccfbf1;
+      --code-bg: #e8f2f0;
+      --hover-row: #f0fdfa;
+    }
+    [data-report-theme="amber"] {
+      --bs-primary: #d97706;
+      --bs-primary-rgb: 217, 119, 6;
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --surface-subtle: #fcfaf6;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --text: #272018;
+      --heading: #1c150e;
+      --muted: #6e6254;
+      --border: #eadfce;
+      --border-strong: #d9c8ae;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-soft: #fef3c7;
+      --hero-bg: linear-gradient(135deg, #291d12 0%, #b45309 135%);
+      --hero-sub: #fde68a;
+      --code-bg: #f4ede2;
+      --hover-row: #fffbeb;
+    }
+    [data-report-theme="dark"] {
+      --bs-primary: #6ea8fe;
+      --bs-primary-rgb: 110, 168, 254;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface-subtle: #162032;
+      --nav-bg: rgba(15, 23, 42, 0.92);
+      --text: #e2e8f0;
+      --heading: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --accent: #6ea8fe;
+      --accent-hover: #3d8bfd;
+      --accent-soft: rgba(110, 168, 254, 0.16);
+      --hero-bg: linear-gradient(135deg, #020617 0%, #1e3a8a 125%);
+      --hero-sub: #cbd5e1;
+      --code-bg: #0f172a;
+      --hover-row: #26354d;
+      --chart-grid: #334155;
+      --chart-axis: #475569;
+      --chart-text: #cbd5e1;
+      --chart-ideal: #f8fafc;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      --bs-body-bg: var(--bg);
+      --bs-body-color: var(--text);
+      --bs-border-color: var(--border);
+      --bs-heading-color: var(--heading);
+      --bs-link-color: var(--accent);
+      --bs-code-color: var(--accent);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header.hero {
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 1.6rem 2rem 1.35rem;
+      border-bottom: 3px solid var(--accent);
+    }
+    header.hero h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    header.hero p {
+      margin: 0;
+      color: var(--hero-sub);
+      font-size: 0.95rem;
+    }
+    nav.topnav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.55rem 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 1.1rem;
+    }
+    nav.topnav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.87rem;
+      font-weight: 600;
+      padding: 0.2rem 0.45rem;
+      border-radius: 5px;
+    }
+    nav.topnav a:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .theme-switcher {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .theme-switcher select {
+      padding: 0.22rem 0.5rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    main {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 1.35rem 1.5rem 3rem;
+    }
+    section.panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.22rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      color: var(--heading);
+    }
+    h3 {
+      margin: 1.1rem 0 0.6rem;
+      font-size: 1.02rem;
+      color: var(--heading);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .kpi-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 0.2rem 0;
+      color: var(--heading);
+    }
+    .kpi-sub {
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+    ul.findings {
+      margin: 0.4rem 0 0;
+      padding-left: 1.25rem;
+    }
+    ul.findings li { margin-bottom: 0.35rem; }
+    code {
+      background: var(--code-bg);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.86em;
+    }
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 6px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.88rem;
+      color: #78350f;
+      margin-top: 0.8rem;
+    }
+    .offline-banner {
+      display: none;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 0.55rem 0.9rem;
+      margin-bottom: 1rem;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+    .svg-chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .svg-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.6rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.8rem;
+    }
+    .svg-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.14rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .svg-leg-item.off {
+      opacity: 0.38;
+      text-decoration: line-through;
+    }
+    .svg-leg-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .svg-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 0.5rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.79rem;
+      line-height: 1.42;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+      max-width: 300px;
+    }
+    .svg-tooltip strong { color: #93c5fd; }
+    .vega-embed { width: 100%; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.2rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.95rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.86rem;
+    }
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .ctrl-group > label.title {
+      font-weight: 700;
+      color: var(--heading);
+      margin-right: 0.15rem;
+    }
+    .controls select, .controls input[type="text"] {
+      padding: 0.28rem 0.5rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--card);
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+    .pill-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.18rem 0.5rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.8rem;
+    }
+    .tab-btn {
+      padding: 0.38rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .chart-box {
+      width: 100%;
+      min-height: 390px;
+    }
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 1rem;
+    }
+    .fallback-img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: block;
+      margin: 0.5rem auto;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 0.5rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 0.44rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--heading);
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover { background: var(--hover-row); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: var(--hover-row); }
+    .status-badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .st-completed { background: #dcfce7; color: #166534; }
+    .st-oom { background: #fee2e2; color: #991b1b; }
+    .st-other { background: #fef3c7; color: #92400e; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    details.script-box, details.suite-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      margin-bottom: 0.65rem;
+    }
+    details.script-box > summary, details.suite-box > summary {
+      cursor: pointer;
+      padding: 0.55rem 0.85rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--heading);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      list-style: none;
+    }
+    details.script-box > summary::-webkit-details-marker,
+    details.suite-box > summary::-webkit-details-marker { display: none; }
+    details.suite-box > .suite-body {
+      padding: 0.35rem 0.75rem 0.75rem;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+    }
+    .script-head {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .script-path {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    .copy-btn {
+      padding: 0.2rem 0.55rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    pre.script-code {
+      margin: 0;
+      padding: 0.85rem 1rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <h1>Scarf Nvhpc — LAMMPS + Symmetrix MACE Interactive Benchmark Report</h1>
+    <p>Auto-discovered across 1 run suites, 1 material systems, and 1 model variants (65 unique configurations)</p>
+  </header>
+
+  <nav class="topnav">
+    <a href="../">&larr; All Reports</a>
+    <a href="#overview">Summary</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#explorer">Interactive Explorer</a>
+    <a href="#comparison">Model Comparison</a>
+    <a href="#scaling">Strong &amp; Weak Scaling</a>
+    <a href="#systems">Per-System Details</a>
+    <a href="#runs">Full Run Table</a>
+    <a href="#scripts">Build &amp; Run Scripts</a>
+    <div class="theme-switcher">
+      <label for="theme-select">Theme:</label>
+      <select id="theme-select" class="form-select form-select-sm" aria-label="Color theme">
+        <option value="blue">Bootstrap Blue</option>
+        <option value="indigo">Indigo</option>
+        <option value="teal">Teal</option>
+        <option value="amber">Amber</option>
+        <option value="dark">Dark Slate</option>
+      </select>
+    </div>
+  </nav>
+
+  <main>
+    <div id="offline-banner" class="offline-banner">
+      Vega-Lite CDN unavailable — rendering interactive charts with the built-in offline SVG engine (hover over points/bars for full metrics, click legend pills to toggle series).
+    </div>
+    <div id="svg-tooltip" class="svg-tooltip"></div>
+
+    <section id="overview" class="panel">
+      <h2>Summary</h2>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Run Suites &amp; Logs</div>
+          <div class="kpi-value">65 / 65 completed</div>
+          <div class="kpi-sub">1 suites, 0 partial</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Node GPU Spec</div>
+          <div class="kpi-value">4 GPUs/node (GPU)</div>
+          <div class="kpi-sub">Topology from profile</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Peak Aggregate Throughput</div>
+          <div class="kpi-value">3,145.0 katom-step/s</div>
+          <div class="kpi-sub">NaCl | MACE-MP-0b3 (25x25x75 @ 4G)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cross-Model Speedup</div>
+          <div class="kpi-value">1 model</div>
+          <div class="kpi-sub">MACE-MP-0b3</div>
+        </div>
+      </div>
+      <ul class="findings">
+        <li><strong>Scope discovered:</strong> <strong>1</strong> benchmark run suites across <strong>1</strong> systems (NaCl) and <strong>1</strong> model variants (MACE-MP-0b3).</li><li><strong>Configurations parsed:</strong> 65 deduplicated runs (65 completed); 4 GPUs/node (1G, 2G, 3G, 4G (1N)), 8 OpenMP threads/GPU.</li><li><strong>Peak aggregate throughput:</strong> <strong>3,145.0 katom-step/s</strong> (0.725 million steps/day) on <strong>NaCl</strong> with <strong>MACE-MP-0b3</strong> (<code>25x25x75</code>, 375,000 atoms, 4 GPUs (1 node)).</li><li><strong>Neighbor-density impact (6.5 A cutoff):</strong> NaCl (~55 neighs/atom).</li>
+      </ul>
+    </section>
+
+    <section id="hardware" class="panel">
+      <h2>Node Hardware &amp; Software Profile</h2>
+      <p class="muted">No <code>hardware.info</code> file was found in the machine directory; topology is inferred from machine profile and benchmark logs.</p>
+      <div class="table-wrap">
+        <table>
+          <tbody><tr><th>Machine</th><td>Scarf Nvhpc (scarf-nvhpc)</td></tr>
+<tr><th>GPUs per Node</th><td>4 GPUs/node (GPU)</td></tr>
+<tr><th>Simulation Stack</th><td>LAMMPS (13 Nov 2026 - Development - patch_13Nov2026-231-ge6dfbdf57f-modified) + Kokkos (5.2.1) + Symmetrix MACE (cutoff 6.5 A)</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="explorer" class="panel">
+      <h2>Interactive Multi-Model &amp; Cross-System Explorer</h2>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label class="title" for="exp-y">Y Metric:</label>
+          <select id="exp-y">
+            <option value="msteps_per_day" selected>Simulation Speed (million steps/day)</option>
+            <option value="ms_per_step">Time per Step (ms/step)</option>
+            <option value="katom_step_per_s">Aggregate Throughput (katom-step/s)</option>
+            <option value="katom_step_per_s_per_gpu">Per-GPU Throughput (katom-step/s/GPU)</option>
+            <option value="loop_time_s">Loop Time (s)</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <label class="title" for="exp-x">X Axis:</label>
+          <select id="exp-x">
+            <option value="atoms">Total Atoms</option>
+            <option value="atoms_per_gpu">Atoms / GPU</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <label class="title" for="exp-scale">Scale:</label>
+          <select id="exp-scale">
+            <option value="log-log" selected>Log-Log</option>
+            <option value="log-linear">Log X / Linear Y</option>
+            <option value="linear-linear">Linear-Linear</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-group" id="exp-systems"><label class="title" id="exp-systems-title">Systems (color):</label></div>
+        <div class="ctrl-group" id="exp-models"><label class="title" id="exp-models-title">Models (line):</label></div>
+        <div class="ctrl-group" id="exp-gpus"><label class="title" id="exp-gpus-title">GPUs (shape):</label></div>
+      </div>
+      <div id="chart-explorer" class="chart-box"></div>
+    </section>
+
+    <section id="comparison" class="panel">
+      <h2>Cross-System Model Comparison</h2>
+      <div class="tabs" id="bar-tabs">
+        <button class="tab-btn active" data-metric="g1_sat_katom_s">1-GPU Saturated Throughput</button>
+        <button class="tab-btn" data-metric="peak_katom_s">Peak Aggregate Throughput</button>
+        <button class="tab-btn" data-metric="g1_max_atoms">1-GPU Max Completed Atoms</button>
+      </div>
+      <div id="chart-bars" class="chart-box" style="min-height: 400px;"></div>
+
+      <h3>Master Benchmark Matrix</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>System</th><th>Model</th><th class="num">Neighs/Atom</th>
+              <th class="num">Completed</th><th>GPUs Tested</th>
+              <th class="num">1G Sat. (katom-step/s)</th><th class="num">1G Max Atoms</th>
+              <th class="num">Peak Throughput</th><th class="num">Overall Max Atoms</th>
+            </tr>
+          </thead>
+          <tbody><tr><td><strong>NaCl</strong></td><td>MACE-MP-0b3</td><td class='num'>55.4</td><td class='num'>65 / 65</td><td>1, 2, 3, 4</td><td class='num'>831.2</td><td class='num'>125,000 (<code>25x25x25</code>)</td><td class='num'>3,145.0 (4G)</td><td class='num'>500,000 (<code>50x50x25</code>, 4G)</td></tr></tbody>
+        </table>
+      </div>
+      
+    </section>
+
+    <section id="scaling" class="panel">
+      <h2>Strong &amp; Weak Scaling (All Models Overlaid)</h2>
+      <div class="controls">
+        <div class="ctrl-group" id="scaling-models"><label class="title">Models:</label></div>
+      </div>
+      <div class="chart-grid-2">
+        <div>
+          <h3>Strong Scaling</h3>
+          <div class="controls">
+            <div class="ctrl-group">
+              <label class="title" for="strong-sys">System:</label>
+              <select id="strong-sys"></select>
+            </div>
+            <div class="ctrl-group">
+              <label class="title" for="strong-metric">Metric:</label>
+              <select id="strong-metric">
+                <option value="efficiency_pct">Parallel Efficiency (%)</option>
+                <option value="speedup">Speedup (x)</option>
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <label class="title" for="strong-base">Baselines:</label>
+              <select id="strong-base">
+                <option value="1">1-GPU baseline only</option>
+                <option value="all">All baselines</option>
+              </select>
+            </div>
+          </div>
+          <div id="strong-atom-legend" class="controls" style="padding:0.45rem 0.75rem;font-size:0.8rem;gap:0.4rem 0.85rem;"></div>
+          <div id="chart-strong" class="chart-box"></div>
+        </div>
+        <div>
+          <h3>Weak Scaling (Constant Atoms / GPU)</h3>
+          <div class="controls">
+            <div class="ctrl-group">
+              <label class="title" for="weak-sys">System:</label>
+              <select id="weak-sys"></select>
+            </div>
+            <div class="ctrl-group">
+              <label class="title" for="weak-metric">Metric:</label>
+              <select id="weak-metric">
+                <option value="weak_eff_pct">Weak-Scaling Efficiency (%)</option>
+                <option value="msteps_per_day">Simulation Speed (million steps/day)</option>
+                <option value="ms_per_step">Time per Step (ms/step)</option>
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <label class="title" for="weak-base">Baselines:</label>
+              <select id="weak-base">
+                <option value="1">1-GPU baseline only</option>
+                <option value="all">All baselines</option>
+              </select>
+            </div>
+          </div>
+          <div id="weak-atom-legend" class="controls" style="padding:0.45rem 0.75rem;font-size:0.8rem;gap:0.4rem 0.85rem;"></div>
+          <div id="chart-weak" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="systems" class="panel">
+      <h2>Per-System Detailed View</h2>
+      <div class="tabs" id="sys-tabs"></div>
+      <div id="sys-models-charts"></div>
+    </section>
+
+    <section id="runs" class="panel">
+      <h2>Full Deduplicated Run Table <span id="runs-count" class="muted"></span></h2>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label class="title" for="tbl-sys">System:</label>
+          <select id="tbl-sys"><option value="ALL">All</option></select>
+        </div>
+        <div class="ctrl-group">
+          <label class="title" for="tbl-model">Model:</label>
+          <select id="tbl-model"><option value="ALL">All</option></select>
+        </div>
+        <div class="ctrl-group">
+          <label class="title" for="tbl-gpu">GPUs:</label>
+          <select id="tbl-gpu"><option value="ALL">All</option></select>
+        </div>
+        <div class="ctrl-group">
+          <label class="title" for="tbl-status">Status:</label>
+          <select id="tbl-status"><option value="ALL">All</option></select>
+        </div>
+        <div class="ctrl-group">
+          <label class="title" for="tbl-search">Search:</label>
+          <input type="text" id="tbl-search" placeholder="grid, file, error..." />
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height: 520px; overflow-y: auto;">
+        <table id="runs-table">
+          <thead>
+            <tr>
+              <th class="sortable" data-col="system_label">System</th>
+              <th class="sortable" data-col="model_label">Model</th>
+              <th class="sortable" data-col="rep_label">Grid</th>
+              <th class="sortable num" data-col="atoms">Atoms</th>
+              <th class="sortable num" data-col="gpus">GPUs</th>
+              <th class="sortable num" data-col="nodes">Nodes</th>
+              <th class="sortable" data-col="status">Status</th>
+              <th class="sortable num" data-col="loop_time_s">Loop (s)</th>
+              <th class="sortable num" data-col="timesteps_per_s">Steps/s</th>
+              <th class="sortable num" data-col="ms_per_step">ms/step</th>
+              <th class="sortable num" data-col="msteps_per_day">Msteps/day</th>
+              <th class="sortable num" data-col="katom_step_per_s">katom-step/s</th>
+              <th class="sortable num" data-col="katom_step_per_s_per_gpu">katom-s/GPU</th>
+              <th class="sortable num" data-col="mem_mb_per_rank">Mem (MB)</th>
+              <th class="sortable" data-col="wall_time">Wall</th>
+              <th class="sortable" data-col="filename">Log File</th>
+            </tr>
+          </thead>
+          <tbody id="runs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="scripts" class="panel">
+      <h2>Build &amp; Run Scripts</h2>
+      <h3>Build Scripts</h3>
+      <details class="script-box" open>
+        <summary>
+          <span class="script-head"><code>build-symmetrix-gpu.sh</code><span class="script-path">templates/build/build-symmetrix-gpu.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>#!/usr/bin/env bash
+# Parameterized build script for LAMMPS + Kokkos + Symmetrix (CUDA GPU)
+#
+# Usage:
+#   ./build-symmetrix-gpu.sh &lt;machine-profile.env&gt; [jobs]
+# Example:
+#   ./build-symmetrix-gpu.sh templates/machines/mary-coombs.env 16
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+  echo &quot;Usage: $0 &lt;machine-profile.env&gt; [jobs]&quot; &gt;&amp;2
+  exit 1
+fi
+
+PROFILE=&quot;$1&quot;
+JOBS=&quot;${2:-$(nproc)}&quot;
+
+# shellcheck disable=SC1090
+source &quot;$PROFILE&quot;
+load_build_env
+
+BASE_DIR=&quot;${BASE_DIR:-$PWD}&quot;
+LAMMPS_DIR=&quot;${LAMMPS_DIR:-$BASE_DIR/lammps}&quot;
+BUILD_DIR=&quot;${BUILD_DIR:-$BASE_DIR/build-symmetrix-gpu}&quot;
+INSTALL_DIR=&quot;${INSTALL_DIR:-${LMP_DIR:-$BASE_DIR/lammps-symmetrix-gpu}}&quot;
+if [[ &quot;$INSTALL_DIR&quot; != /* ]]; then
+  INSTALL_DIR=&quot;$PWD/$INSTALL_DIR&quot;
+fi
+SYMMETRIX_DIR=&quot;${SYMMETRIX_DIR:-$BASE_DIR/symmetrix}&quot;
+LAMMPS_BRANCH=&quot;${LAMMPS_BRANCH:-develop}&quot;
+
+if [[ ! -d &quot;$LAMMPS_DIR&quot; ]]; then
+  git clone -b &quot;$LAMMPS_BRANCH&quot; https://github.com/lammps/lammps &quot;$LAMMPS_DIR&quot;
+fi
+
+if [[ ! -d &quot;$SYMMETRIX_DIR&quot; ]]; then
+  git clone --recursive https://github.com/wcwitt/symmetrix &quot;$SYMMETRIX_DIR&quot;
+fi
+
+pushd &quot;$SYMMETRIX_DIR/pair_symmetrix&quot;
+./install.sh &quot;$LAMMPS_DIR&quot;
+popd
+
+rm -rf &quot;$BUILD_DIR&quot; &quot;$INSTALL_DIR&quot;
+
+cmake_extra=()
+if [[ -n &quot;${CUDA_ARCH:-}&quot; ]]; then
+  cmake_extra+=(-D &quot;CMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH}&quot;)
+fi
+if [[ -n &quot;${KOKKOS_CPU_ARCH_FLAG:-}&quot; ]]; then
+  cmake_extra+=(-D &quot;${KOKKOS_CPU_ARCH_FLAG}=ON&quot;)
+fi
+
+cmake \
+  -B &quot;$BUILD_DIR&quot; -G Ninja \
+  -D CMAKE_BUILD_TYPE=Release \
+  -D CMAKE_CXX_STANDARD=20 \
+  -D CMAKE_CXX_STANDARD_REQUIRED=ON \
+  -D CMAKE_CXX_FLAGS=&quot;${CMAKE_CXX_FLAGS:-} ${CXX_ARCH_FLAG} -ffast-math&quot; \
+  -D CMAKE_CXX_COMPILER=g++ \
+  -D CMAKE_C_COMPILER=gcc \
+  -D BUILD_SHARED_LIBS=ON \
+  -D PKG_KOKKOS=ON \
+  -D PKG_KSPACE=ON \
+  -D FFT_KOKKOS=CUFFT \
+  -D Kokkos_ENABLE_SERIAL=ON \
+  -D Kokkos_ENABLE_OPENMP=ON \
+  -D BUILD_OMP=ON \
+  -D BUILD_MPI=ON \
+  -D SYMMETRIX_KOKKOS=ON \
+  -D Kokkos_ENABLE_CUDA=ON \
+  -D &quot;${KOKKOS_GPU_ARCH}=ON&quot; \
+  -D SYMMETRIX_SPHERICART_CUDA=ON \
+  -D Kokkos_ENABLE_CUDA_UVM=no \
+  -D PKG_EXTRA-FIX=yes \
+  -D PKG_EXTRA-PAIR=yes \
+  -D PKG_MC=yes \
+  -D PKG_EXTRA-DUMP=yes \
+  -D PKG_MOLECULE=yes \
+  -D &quot;Kokkos_ARCH_NATIVE=${KOKKOS_ARCH_NATIVE}&quot; \
+  -D Kokkos_ENABLE_AGGRESSIVE_VECTORIZATION=ON \
+  &quot;${cmake_extra[@]}&quot; \
+  -S &quot;$LAMMPS_DIR/cmake&quot; \
+  -D CMAKE_INSTALL_PREFIX=&quot;$INSTALL_DIR&quot; 2&gt;&amp;1 | tee &quot;$BASE_DIR/cmake.log&quot;
+
+cmake --build &quot;$BUILD_DIR&quot; -j &quot;$JOBS&quot;
+cmake --install &quot;$BUILD_DIR&quot;
+
+REPO_ROOT=&quot;$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)/../..&quot; &amp;&amp; pwd)&quot;
+if [[ -n &quot;${MACHINE_NAME:-}&quot; &amp;&amp; -d &quot;${REPO_ROOT}/${MACHINE_NAME}/build&quot; ]]; then
+  printf &#x27;%s\n&#x27; &quot;$INSTALL_DIR&quot; &gt; &quot;${REPO_ROOT}/${MACHINE_NAME}/build/.lammps-install-dir&quot;
+fi
+echo &quot;Installed LAMMPS to: ${INSTALL_DIR}&quot;</code></pre>
+      </details>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>janus-install.sh</code><span class="script-path">templates/build/janus-install.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>#!/usr/bin/env bash
+# Parameterized installer for a micromamba + uv environment with janus-core &amp; MACE
+#
+# Usage:
+#   ./janus-install.sh [env_name]
+# Optional environment overrides:
+#   PY_VER (3.14), CUEQ_VER (0.14.0), TORCH_VER (2.15.0), CUDA_TAG (cu130)
+set -euo pipefail
+
+# shellcheck disable=SC1090
+source ~/.bashrc
+
+PY_VER=&quot;${PY_VER:-3.14}&quot;
+CUEQ_VER=&quot;${CUEQ_VER:-0.14.0}&quot;
+TORCH_VER=&quot;${TORCH_VER:-2.15.0}&quot;
+CUDA_TAG=&quot;${CUDA_TAG:-cu130}&quot;
+
+ENV_NAME=&quot;${1:-janus}&quot;
+if [[ -n &quot;${CONDA_DEFAULT_ENV:-}&quot; ]]; then
+  micromamba deactivate
+fi
+
+ENV_PATH=$(micromamba info -n &quot;$ENV_NAME&quot; 2&gt;/dev/null | awk &#x27;/location/ {print $4}&#x27; || true)
+echo &quot;Existing env path: ${ENV_PATH:-&lt;none&gt;}&quot;
+if [[ -n &quot;$ENV_PATH&quot; &amp;&amp; -d &quot;$ENV_PATH&quot; ]]; then
+  rm -rf &quot;$ENV_PATH&quot;
+fi
+
+micromamba env remove -y -n &quot;$ENV_NAME&quot; 2&gt;/dev/null || true
+micromamba create -y -n &quot;$ENV_NAME&quot;
+micromamba activate &quot;$ENV_NAME&quot;
+
+micromamba install -y &quot;python==${PY_VER}&quot; uv -c conda-forge
+
+uv pip install &#x27;janus-core[mace,visualisation]@git+https://github.com/stfc/janus-core.git&#x27;
+uv pip install git+https://github.com/ACEsuit/mace.git@main
+uv pip install graph_longrange==0.4.4
+uv pip install -U &quot;torch==${TORCH_VER}&quot; torchvision
+
+# CUDA speed-up for MACE
+uv pip install \
+  &quot;cuequivariance==${CUEQ_VER}&quot; \
+  &quot;cuequivariance-torch==${CUEQ_VER}&quot; \
+  &quot;cuequivariance-ops-torch-${CUDA_TAG:0:4}==${CUEQ_VER}&quot;
+
+# Dispersion and plotting extras
+uv pip install -U git+https://github.com/CheukHinHoJerry/torch-dftd.git
+uv pip install scikit-learn altair fpsample vl-convert-python lavello_mlips</code></pre>
+      </details>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>symmetrix-ase.sh</code><span class="script-path">templates/build/symmetrix-ase.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>#!/usr/bin/env bash
+# Parameterized installer for Symmetrix Python/ASE bindings (CUDA + Kokkos)
+#
+# Usage:
+#   ./symmetrix-ase.sh &lt;machine-profile.env&gt; [env_name] [symmetrix_repo_dir]
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+  echo &quot;Usage: $0 &lt;machine-profile.env&gt; [env_name] [symmetrix_repo_dir]&quot; &gt;&amp;2
+  exit 1
+fi
+
+SCRIPT_DIR=&quot;$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;
+PROFILE=&quot;$1&quot;
+ENV_NAME=&quot;${2:-symmetrix}&quot;
+SYMMETRIX_REPO=&quot;${3:-$PWD/symmetrix}&quot;
+
+# shellcheck disable=SC1090
+source ~/.bashrc
+# shellcheck disable=SC1090
+source &quot;$PROFILE&quot;
+load_build_env
+
+export UV_LINK_MODE=copy
+bash &quot;$SCRIPT_DIR/janus-install.sh&quot; &quot;$ENV_NAME&quot;
+
+micromamba activate &quot;$ENV_NAME&quot;
+
+if [[ ! -d &quot;$SYMMETRIX_REPO&quot; ]]; then
+  git clone --recursive https://github.com/wcwitt/symmetrix &quot;$SYMMETRIX_REPO&quot;
+fi
+
+cd &quot;$SYMMETRIX_REPO/symmetrix&quot;
+
+extra_settings=()
+if [[ -n &quot;${KOKKOS_CPU_ARCH_FLAG:-}&quot; ]]; then
+  extra_settings+=(--config-settings=&quot;cmake.define.${KOKKOS_CPU_ARCH_FLAG}=ON&quot;)
+fi
+if [[ -n &quot;${CUDA_ARCH:-}&quot; ]]; then
+  extra_settings+=(--config-settings=&quot;cmake.define.CMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH}&quot;)
+fi
+
+uv pip install --verbose . \
+  --config-settings=cmake.define.CMAKE_BUILD_TYPE=Release \
+  --config-settings=cmake.define.CMAKE_CXX_COMPILER=&quot;g++&quot; \
+  --config-settings=&quot;cmake.define.CMAKE_CXX_FLAGS=${CXX_ARCH_FLAG} -ffast-math&quot; \
+  --config-settings=cmake.define.CMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+  --config-settings=cmake.define.Kokkos_ENABLE_SERIAL=ON \
+  --config-settings=cmake.define.Kokkos_ENABLE_CUDA=ON \
+  --config-settings=&quot;cmake.define.Kokkos_ARCH_NATIVE=${KOKKOS_ARCH_NATIVE}&quot; \
+  --config-settings=cmake.define.Kokkos_ENABLE_AGGRESSIVE_VECTORIZATION=ON \
+  --config-settings=cmake.define.SYMMETRIX_KOKKOS=ON \
+  --config-settings=&quot;cmake.define.${KOKKOS_GPU_ARCH}=ON&quot; \
+  --config-settings=cmake.define.CMAKE_CXX_SCAN_FOR_MODULES=OFF \
+  --config-settings=cmake.define.SYMMETRIX_SPHERICART_CUDA=ON \
+  &quot;${extra_settings[@]}&quot;</code></pre>
+      </details>
+      <h3>Machine Profile &amp; Shared Launcher</h3>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>lammps-launch.sh</code><span class="script-path">templates/lammps-symmetrix/lammps-launch.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code># Shared environment setup and LAMMPS + Kokkos + Symmetrix launch command.
+# Source this file from run scripts (e.g. run.sh, run-max.sh).
+#
+# Required variables before calling init_lmp_env:
+#   REPO_ROOT    - path to mace-benchmark repository root
+#   MACHINE_NAME - machine profile name under templates/machines/
+#   SYSTEM_KEY   - system directory name under templates/systems/
+#
+# Optional overrides:
+#   LMP_DIR         - LAMMPS install prefix containing bin/lmp and lib*/
+#   LMP_BIN         - direct path to the lmp executable (takes precedence over LMP_DIR)
+#   OMP_NUM_THREADS - OpenMP threads per MPI rank (default: machine DEFAULT_OMP_THREADS)
+#   INPUT_FILE      - LAMMPS input filename (default: in.${SYSTEM_NAME})
+#   KOKKOS_PK_ARGS  - arguments for `-pk kokkos` (default: &quot;newton on neigh half gpu/aware on&quot;)
+
+_resolve_lmp_bin() {
+  local user_lmp_dir=&quot;$1&quot;
+  local user_lmp_bin=&quot;$2&quot;
+  local env_lmp_dir=&quot;$3&quot;
+  local checked=()
+
+  if [[ -n &quot;$user_lmp_bin&quot; ]]; then
+    if [[ -x &quot;$user_lmp_bin&quot; ]]; then
+      LMP_BIN=&quot;$user_lmp_bin&quot;
+      if [[ -z &quot;$user_lmp_dir&quot; ]]; then
+        LMP_DIR=&quot;$(cd &quot;$(dirname &quot;$LMP_BIN&quot;)/..&quot; &amp;&amp; pwd)&quot;
+      else
+        LMP_DIR=&quot;$user_lmp_dir&quot;
+      fi
+      return 0
+    fi
+    echo &quot;Error: LMP_BIN is not executable: $user_lmp_bin&quot; &gt;&amp;2
+    return 1
+  fi
+
+  if [[ -n &quot;$user_lmp_dir&quot; ]]; then
+    checked+=(&quot;${user_lmp_dir}/bin/lmp (LMP_DIR)&quot;)
+    if [[ -x &quot;${user_lmp_dir}/bin/lmp&quot; ]]; then
+      LMP_DIR=&quot;$user_lmp_dir&quot;
+      LMP_BIN=&quot;${user_lmp_dir}/bin/lmp&quot;
+      return 0
+    fi
+    echo &quot;Error: LMP_DIR/bin/lmp not found or not executable: ${user_lmp_dir}/bin/lmp&quot; &gt;&amp;2
+    return 1
+  fi
+
+  local marker_file=&quot;${REPO_ROOT}/${MACHINE_NAME}/build/.lammps-install-dir&quot;
+  if [[ -r &quot;$marker_file&quot; ]]; then
+    local rec_dir
+    rec_dir=&quot;$(head -n 1 &quot;$marker_file&quot; | tr -d &#x27;\r&#x27;)&quot;
+    if [[ -n &quot;$rec_dir&quot; ]]; then
+      checked+=(&quot;${rec_dir}/bin/lmp (from ${marker_file})&quot;)
+      if [[ -x &quot;${rec_dir}/bin/lmp&quot; ]]; then
+        LMP_DIR=&quot;$rec_dir&quot;
+        LMP_BIN=&quot;${rec_dir}/bin/lmp&quot;
+        return 0
+      fi
+    fi
+  fi
+
+  local candidate
+  for candidate in \
+    &quot;${REPO_ROOT}/${MACHINE_NAME}/build/lammps-symmetrix-gpu&quot; \
+    &quot;${REPO_ROOT}/${MACHINE_NAME}/lammps-symmetrix-gpu&quot; \
+    &quot;${REPO_ROOT}/lammps-symmetrix-gpu&quot; \
+    &quot;${REPO_ROOT}/build/lammps-symmetrix-gpu&quot;; do
+    checked+=(&quot;${candidate}/bin/lmp&quot;)
+    if [[ -x &quot;${candidate}/bin/lmp&quot; ]]; then
+      LMP_DIR=&quot;$candidate&quot;
+      LMP_BIN=&quot;${candidate}/bin/lmp&quot;
+      return 0
+    fi
+  done
+
+  if [[ -n &quot;$env_lmp_dir&quot; ]]; then
+    checked+=(&quot;${env_lmp_dir}/bin/lmp (machine profile)&quot;)
+    if [[ -x &quot;${env_lmp_dir}/bin/lmp&quot; ]]; then
+      LMP_DIR=&quot;$env_lmp_dir&quot;
+      LMP_BIN=&quot;${env_lmp_dir}/bin/lmp&quot;
+      return 0
+    fi
+  fi
+
+  local path_lmp
+  if path_lmp=&quot;$(command -v lmp 2&gt;/dev/null)&quot; &amp;&amp; [[ -x &quot;$path_lmp&quot; ]]; then
+    LMP_BIN=&quot;$path_lmp&quot;
+    LMP_DIR=&quot;$(cd &quot;$(dirname &quot;$path_lmp&quot;)/..&quot; &amp;&amp; pwd)&quot;
+    return 0
+  fi
+  checked+=(&quot;lmp on PATH&quot;)
+
+  echo &quot;Error: Could not locate an executable LAMMPS binary (lmp). Checked:&quot; &gt;&amp;2
+  printf &#x27;  - %s\n&#x27; &quot;${checked[@]}&quot; &gt;&amp;2
+  echo &quot;Hint: Build LAMMPS or pass LMP_DIR=/path/to/lammps-symmetrix-gpu or LMP_BIN=/path/to/lmp&quot; &gt;&amp;2
+  return 1
+}
+
+init_lmp_env() {
+  local user_lmp_dir=&quot;${LMP_DIR:-}&quot;
+  local user_lmp_bin=&quot;${LMP_BIN:-}&quot;
+
+  # shellcheck disable=SC1090
+  source &quot;${REPO_ROOT}/templates/machines/${MACHINE_NAME}.env&quot;
+  # shellcheck disable=SC1090
+  source &quot;${REPO_ROOT}/templates/systems/${SYSTEM_KEY}/system.env&quot;
+
+  local env_lmp_dir=&quot;${LMP_DIR:-}&quot;
+  load_run_env
+
+  _resolve_lmp_bin &quot;$user_lmp_dir&quot; &quot;$user_lmp_bin&quot; &quot;$env_lmp_dir&quot; || exit 1
+
+  export OMP_NUM_THREADS=&quot;${OMP_NUM_THREADS:-${DEFAULT_OMP_THREADS:-8}}&quot;
+  export OMP_PROC_BIND=&quot;${OMP_PROC_BIND:-spread}&quot;
+  export OMP_PLACES=&quot;${OMP_PLACES:-threads}&quot;
+  if [[ -n &quot;${LMP_DIR:-}&quot; ]]; then
+    export LMP_DIR
+    export LD_LIBRARY_PATH=&quot;${LMP_DIR}/lib64:${LMP_DIR}/lib:${LD_LIBRARY_PATH:-}&quot;
+  fi
+  export LMP_BIN
+  echo &quot;Using LAMMPS: ${LMP_BIN}&quot;
+
+  N=&quot;${1:-1}&quot;
+  NODES=&quot;${SLURM_JOB_NUM_NODES:-${2:-1}}&quot;
+  PPN=&quot;$N&quot;
+  NP=$((NODES * PPN))
+
+  INPUT_FILE=&quot;${INPUT_FILE:-in.${SYSTEM_NAME}}&quot;
+  KOKKOS_PK_ARGS=&quot;${KOKKOS_PK_ARGS:-newton on neigh half gpu/aware on}&quot;
+}
+
+lmp_log_file() {
+  local rx=$1 ry=$2 rz=$3
+  echo &quot;log-symmetrix-${SYSTEM_NAME}-${rx}x${ry}x${rz}.G-${NP}-t${OMP_NUM_THREADS}&quot;
+}
+
+# Usage: run_lmp_grid &lt;rx&gt; &lt;ry&gt; &lt;rz&gt; [extra_lmp_args...]
+run_lmp_grid() {
+  local rx=$1 ry=$2 rz=$3
+  shift 3
+  local log_file
+  log_file=&quot;$(lmp_log_file &quot;$rx&quot; &quot;$ry&quot; &quot;$rz&quot;)&quot;
+
+  if [[ -f &quot;$log_file&quot; ]]; then
+    return 0
+  fi
+
+  echo &quot;Running ${SYSTEM_NAME} grid=${rx}x${ry}x${rz} GPUs=${NP} (nodes=${NODES}, ppn=${PPN}, omp=${OMP_NUM_THREADS})&quot;
+  # shellcheck disable=SC2086
+  launch_lmp &quot;$NP&quot; &quot;$PPN&quot; &quot;$OMP_NUM_THREADS&quot; &quot;$LMP_BIN&quot; \
+    -v repx &quot;$rx&quot; -v repy &quot;$ry&quot; -v repz &quot;$rz&quot; \
+    -k on g &quot;$PPN&quot; t &quot;$OMP_NUM_THREADS&quot; -sf kk -pk kokkos $KOKKOS_PK_ARGS \
+    -in &quot;$INPUT_FILE&quot; -log &quot;$log_file&quot; &quot;$@&quot;
+}</code></pre>
+      </details>
+      <h3>Run Scripts &amp; LAMMPS Inputs</h3>
+      <details class="suite-box" open>
+        <summary><span class="script-head"><code>run-NaCl-0b3-a100</code><span class="script-path">5 files</span></span></summary>
+        <div class="suite-body">
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>run.sh</code><span class="script-path">scarf-nvhpc/runs/run-NaCl-0b3-a100/run.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>#!/usr/bin/env bash
+# Strong &amp; weak scaling benchmark runner for LAMMPS + Symmetrix MACE
+#
+# Usage:
+#   ./run.sh [gpus_per_node] [nodes]
+#
+# Generated from templates/lammps-symmetrix/run.sh.tmpl
+# Machine: scarf-nvhpc (a100)
+# System:  NaCl
+# Model:   mace-mp-0b3-medium-Na-Cl.json
+
+SCRIPT_DIR=&quot;$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;
+REPO_ROOT=&quot;${REPO_ROOT:-../../..}&quot;
+if [[ &quot;$REPO_ROOT&quot; != /* ]]; then
+  REPO_ROOT=&quot;$(cd &quot;$SCRIPT_DIR/$REPO_ROOT&quot; &amp;&amp; pwd)&quot;
+fi
+
+MACHINE_NAME=&quot;scarf-nvhpc&quot;
+SYSTEM_KEY=&quot;nacl&quot;
+export OMP_NUM_THREADS=&quot;${OMP_NUM_THREADS:-8}&quot;
+
+
+# shellcheck disable=SC1091
+source &quot;$REPO_ROOT/templates/lammps-symmetrix/lammps-launch.sh&quot;
+init_lmp_env &quot;${1:-1}&quot; &quot;${2:-1}&quot;
+
+grids=(&quot;${CUBIC_GRIDS[@]}&quot;)
+if (( ${#EXTRA_GRIDS_1GPU[@]} &gt; 0 )); then grids+=(&quot;${EXTRA_GRIDS_1GPU[@]}&quot;); fi
+if (( NP &gt;= 2 &amp;&amp; ${#EXTRA_GRIDS_2GPU[@]} &gt; 0 )); then grids+=(&quot;${EXTRA_GRIDS_2GPU[@]}&quot;); fi
+if (( NP &gt;= 3 &amp;&amp; ${#EXTRA_GRIDS_3GPU[@]} &gt; 0 )); then grids+=(&quot;${EXTRA_GRIDS_3GPU[@]}&quot;); fi
+if (( NP &gt;= 4 &amp;&amp; ${#EXTRA_GRIDS_4GPU[@]} &gt; 0 )); then grids+=(&quot;${EXTRA_GRIDS_4GPU[@]}&quot;); fi
+if (( NP &gt;= 8 &amp;&amp; ${#EXTRA_GRIDS_8GPU[@]} &gt; 0 )); then grids+=(&quot;${EXTRA_GRIDS_8GPU[@]}&quot;); fi
+if (( NP &gt;= 16 &amp;&amp; ${#EXTRA_GRIDS_16GPU[@]} &gt; 0 )); then grids+=(&quot;${EXTRA_GRIDS_16GPU[@]}&quot;); fi
+
+for n in &quot;${WEAK_BASES[@]}&quot;; do
+  (( NP &gt;= 2 ))  &amp;&amp; grids+=(&quot;$n $n $((2 * n))&quot;)
+  (( NP &gt;= 3 ))  &amp;&amp; grids+=(&quot;$n $n $((3 * n))&quot;)
+  (( NP &gt;= 4 ))  &amp;&amp; grids+=(&quot;$((2 * n)) $((2 * n)) $n&quot;)
+  (( NP &gt;= 8 ))  &amp;&amp; grids+=(&quot;$((2 * n)) $((2 * n)) $((2 * n))&quot;)
+  (( NP &gt;= 16 )) &amp;&amp; grids+=(&quot;$((2 * n)) $((2 * n)) $((4 * n))&quot;)
+done
+
+# Deduplicate grids while preserving order
+declare -A _seen=()
+unique_grids=()
+for g in &quot;${grids[@]}&quot;; do
+  if [[ -z &quot;${_seen[$g]:-}&quot; ]]; then
+    _seen[$g]=1
+    unique_grids+=(&quot;$g&quot;)
+  fi
+done
+
+for grid in &quot;${unique_grids[@]}&quot;; do
+  read -r rx ry rz &lt;&lt;&lt; &quot;$grid&quot;
+  run_lmp_grid &quot;$rx&quot; &quot;$ry&quot; &quot;$rz&quot; -screen none
+done</code></pre>
+      </details>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>run-max.sh</code><span class="script-path">scarf-nvhpc/runs/run-NaCl-0b3-a100/run-max.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>#!/usr/bin/env bash
+# Single-grid / max-size memory probe runner for LAMMPS + Symmetrix MACE
+#
+# Usage:
+#   ./run-max.sh [gpus_per_node] [nodes] [rx ry rz]
+# Example:
+#   ./run-max.sh 1 1 18 18 19
+#
+# Generated from templates/lammps-symmetrix/run-max.sh.tmpl
+
+SCRIPT_DIR=&quot;$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;
+REPO_ROOT=&quot;${REPO_ROOT:-../../..}&quot;
+if [[ &quot;$REPO_ROOT&quot; != /* ]]; then
+  REPO_ROOT=&quot;$(cd &quot;$SCRIPT_DIR/$REPO_ROOT&quot; &amp;&amp; pwd)&quot;
+fi
+
+MACHINE_NAME=&quot;scarf-nvhpc&quot;
+SYSTEM_KEY=&quot;nacl&quot;
+export OMP_NUM_THREADS=&quot;${OMP_NUM_THREADS:-1}&quot;
+
+
+# shellcheck disable=SC1091
+source &quot;$REPO_ROOT/templates/lammps-symmetrix/lammps-launch.sh&quot;
+init_lmp_env &quot;${1:-1}&quot; &quot;${2:-1}&quot;
+
+if [[ $# -ge 5 ]]; then
+  rx=&quot;$3&quot; ry=&quot;$4&quot; rz=&quot;$5&quot;
+else
+  read -r rx ry rz &lt;&lt;&lt; &quot;$MAX_GRID&quot;
+fi
+
+run_lmp_grid &quot;$rx&quot; &quot;$ry&quot; &quot;$rz&quot; -echo both</code></pre>
+      </details>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>convert.sh</code><span class="script-path">scarf-nvhpc/runs/run-NaCl-0b3-a100/convert.sh</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>#!/usr/bin/env bash
+# Extract a Symmetrix JSON model from a MACE foundation .model file
+#
+# Generated from templates/lammps-symmetrix/convert.sh.tmpl
+
+SCRIPT_DIR=&quot;$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;
+REPO_ROOT=&quot;${REPO_ROOT:-../../..}&quot;
+if [[ &quot;$REPO_ROOT&quot; != /* ]]; then
+  REPO_ROOT=&quot;$(cd &quot;$SCRIPT_DIR/$REPO_ROOT&quot; &amp;&amp; pwd)&quot;
+fi
+
+# shellcheck disable=SC1091
+source &quot;$REPO_ROOT/templates/machines/scarf-nvhpc.env&quot;
+load_convert_env
+module load cuda/13.3.0-none-none-2cofpng
+export LD_LIBRARY_PATH=$CUDA_HOME/lib64:$LD_LIBRARY_PATH
+
+MODEL_PATH=&quot;models/mace-mp-0b3-medium.model&quot;
+if [[ &quot;$MODEL_PATH&quot; != /* ]]; then
+  MODEL_PATH=&quot;$REPO_ROOT/$MODEL_PATH&quot;
+fi
+
+HEAD_ARGS=()
+if [[ -n &quot;&quot; ]]; then
+  HEAD_ARGS=(--head &quot;&quot;)
+fi
+
+symmetrix_extract_mace \
+  -m &quot;$MODEL_PATH&quot; \
+  &quot;${HEAD_ARGS[@]}&quot; \
+  --chemical-symbols Na Cl \
+  -o &quot;mace-mp-0b3-medium-Na-Cl.json&quot;</code></pre>
+      </details>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>in.NaCl</code><span class="script-path">scarf-nvhpc/runs/run-NaCl-0b3-a100/in.NaCl</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code># LAMMPS + Symmetrix MACE NVT benchmark template
+# System: NaCl (8 atoms/unit cell)
+# Model:  mace-mp-0b3-medium-Na-Cl.json
+
+units           metal
+boundary        p p p
+atom_style      atomic
+
+atom_modify     map yes
+
+neighbor        0.5 bin
+neigh_modify    every 1 delay 0 check yes
+read_data       NaCl.data
+
+variable        repx index 1
+variable        repy index 1
+variable        repz index 1
+replicate       ${repx} ${repy} ${repz}
+
+mass     1      35.449999990880691 # Cl
+mass     2      22.989769274086012 # Na
+
+pair_style      symmetrix/mace/foundation
+pair_coeff      * * mace-mp-0b3-medium-Na-Cl.json Cl Na
+
+variable        DT equal 0.001
+variable        TDAMP equal 0.1
+variable        TEMP equal 100.0
+variable        SEED equal 2042
+variable        freq equal 100
+variable        eq_steps equal 100
+variable        prod_steps equal 500
+
+velocity        all create ${TEMP} ${SEED} mom yes rot yes dist gaussian
+
+fix             1 all nve
+fix             2 all temp/csvr ${TEMP} ${TEMP} ${TDAMP} ${SEED}
+
+timestep        ${DT}
+thermo_style    custom step cpu pe ke etotal temp press vol
+thermo          ${freq}
+run             ${eq_steps}
+unfix           2
+unfix           1
+
+reset_timestep  0
+fix             1 all nve
+fix             2 all temp/csvr ${TEMP} ${TEMP} ${TDAMP} ${SEED}
+dump            traj all extxyz ${freq} trajectory-nvt-${repx}x${repy}x${repz}-${TEMP}K.extxyz
+dump_modify     traj forces yes vel yes mass yes
+dump_modify     traj element Cl Na
+run             ${prod_steps}</code></pre>
+      </details>
+      <details class="script-box">
+        <summary>
+          <span class="script-head"><code>NaCl.data</code><span class="script-path">scarf-nvhpc/runs/run-NaCl-0b3-a100/NaCl.data</span></span>
+          <button type="button" class="copy-btn">Copy</button>
+        </summary>
+        <pre class="script-code"><code>(written by ASE)
+
+8 atoms
+2 atom types
+
+0.0      5.6402000000000001  xlo xhi
+0.0      5.6402000000000001  ylo yhi
+0.0      5.6402000000000001  zlo zhi
+
+Masses
+
+     1      35.449999990880691 # Cl
+     2      22.989769274086012 # Na
+
+Atoms # atomic
+
+     1   2                       0                       0                       0
+     2   1      2.8200999999999992                       0                       0
+     3   2                       0      2.8200999999999992      2.8200999999999992
+     4   1      2.8200999999999992      2.8200999999999992      2.8200999999999992
+     5   2      2.8200999999999992                       0      2.8200999999999992
+     6   1                       0                       0      2.8200999999999992
+     7   2      2.8200999999999992      2.8200999999999992                       0
+     8   1                       0      2.8200999999999992                       0</code></pre>
+      </details>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script id="benchmark-data" type="application/json">{"machine":{"title":"Scarf Nvhpc","key":"scarf-nvhpc","gpus_per_node":4,"gpu_spec":"4 GPUs/node (GPU)","hardware_info_path":null,"captured_at":"","build_modules":[],"run_modules":[]},"systems":[{"key":"nacl","label":"NaCl","color":"#2ca02c"}],"models":[{"label":"MACE-MP-0b3","slug":"mace_mp_0b3","family":"MACE-MP-0b3","color":"#1f77b4","ls":"-","marker":"o"}],"gpu_counts":[1,2,3,4],"series_stats":[{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","total":65,"completed":65,"other":0,"gpu_counts":[1,2,3,4],"ave_neighs":55.406773599999994,"g1_sat_katom_s":831.218,"g1_max_atoms":125000,"g1_max_rep":"25x25x25","g1_max_msteps_d":0.5778432,"all_max_atoms":500000,"all_max_rep":"50x50x25","all_max_gpus":4,"peak_katom_s":3145.0,"peak_gpus":4,"peak_rep":"25x25x75","peak_atoms":375000,"peak_msteps_d":0.7245503999999999}],"runs":[{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"1x1x1","atoms":8,"atoms_per_gpu":8.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":1880.306,"ms_per_step":0.5318283300696801,"msteps_per_day":162.4584384,"katom_step_per_s":15.042,"katom_step_per_s_per_gpu":15.042,"loop_time_s":0.265914,"mem_mb_per_rank":9.765,"ave_neighs":56.0,"wall_time":"0:00:08","filename":"log-symmetrix-NaCl-1x1x1.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"1x1x1","atoms":8,"atoms_per_gpu":4.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":492.697,"ms_per_step":2.0296449947939608,"msteps_per_day":42.5690208,"katom_step_per_s":3.942,"katom_step_per_s_per_gpu":1.971,"loop_time_s":1.01482,"mem_mb_per_rank":10.19,"ave_neighs":56.0,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-1x1x1.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"1x1x1","atoms":8,"atoms_per_gpu":2.67,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":424.116,"ms_per_step":2.3578454951003973,"msteps_per_day":36.6436224,"katom_step_per_s":3.393,"katom_step_per_s_per_gpu":1.131,"loop_time_s":1.17892,"mem_mb_per_rank":10.27,"ave_neighs":56.0,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-1x1x1.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"1x1x1","atoms":8,"atoms_per_gpu":2.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":350.639,"ms_per_step":2.851936036778567,"msteps_per_day":30.2952096,"katom_step_per_s":2.805,"katom_step_per_s_per_gpu":0.70125,"loop_time_s":1.42597,"mem_mb_per_rank":10.19,"ave_neighs":56.0,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-1x1x1.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"2x2x2","atoms":64,"atoms_per_gpu":64.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":1622.372,"ms_per_step":0.6163814464253574,"msteps_per_day":140.17294080000002,"katom_step_per_s":103.832,"katom_step_per_s_per_gpu":103.832,"loop_time_s":0.308191,"mem_mb_per_rank":9.534,"ave_neighs":55.90625,"wall_time":"0:00:08","filename":"log-symmetrix-NaCl-2x2x2.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"2x2x2","atoms":64,"atoms_per_gpu":32.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":641.714,"ms_per_step":1.5583266065568149,"msteps_per_day":55.4440896,"katom_step_per_s":41.07,"katom_step_per_s_per_gpu":20.535,"loop_time_s":0.779163,"mem_mb_per_rank":11.4,"ave_neighs":55.90625,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-2x2x2.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"2x2x2","atoms":64,"atoms_per_gpu":21.33,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":635.33,"ms_per_step":1.5739851730596697,"msteps_per_day":54.892512,"katom_step_per_s":40.661,"katom_step_per_s_per_gpu":13.553666666666667,"loop_time_s":0.786992,"mem_mb_per_rank":10.89,"ave_neighs":55.90625,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-2x2x2.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"2x2x2","atoms":64,"atoms_per_gpu":16.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":466.811,"ms_per_step":2.1421945926724093,"msteps_per_day":40.3324704,"katom_step_per_s":29.876,"katom_step_per_s_per_gpu":7.469,"loop_time_s":1.0711,"mem_mb_per_rank":11.03,"ave_neighs":55.90625,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-2x2x2.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"4x4x4","atoms":512,"atoms_per_gpu":512.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":878.292,"ms_per_step":1.138573504028273,"msteps_per_day":75.8844288,"katom_step_per_s":449.685,"katom_step_per_s_per_gpu":449.685,"loop_time_s":0.569287,"mem_mb_per_rank":9.544,"ave_neighs":55.402344,"wall_time":"0:00:08","filename":"log-symmetrix-NaCl-4x4x4.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"4x4x4","atoms":512,"atoms_per_gpu":256.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":652.479,"ms_per_step":1.5326163753929245,"msteps_per_day":56.374185600000004,"katom_step_per_s":334.069,"katom_step_per_s_per_gpu":167.0345,"loop_time_s":0.766308,"mem_mb_per_rank":14.4,"ave_neighs":55.402344,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-4x4x4.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"4x4x4","atoms":512,"atoms_per_gpu":170.67,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":695.107,"ms_per_step":1.4386274343374474,"msteps_per_day":60.0572448,"katom_step_per_s":355.895,"katom_step_per_s_per_gpu":118.63166666666666,"loop_time_s":0.719314,"mem_mb_per_rank":14.17,"ave_neighs":55.402344,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-4x4x4.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"4x4x4","atoms":512,"atoms_per_gpu":128.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":627.471,"ms_per_step":1.5936991510364622,"msteps_per_day":54.2134944,"katom_step_per_s":321.265,"katom_step_per_s_per_gpu":80.31625,"loop_time_s":0.796849,"mem_mb_per_rank":12.85,"ave_neighs":55.402344,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-4x4x4.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"6x6x6","atoms":1728,"atoms_per_gpu":1728.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":407.939,"ms_per_step":2.4513468925501116,"msteps_per_day":35.245929600000004,"katom_step_per_s":704.918,"katom_step_per_s_per_gpu":704.918,"loop_time_s":1.22567,"mem_mb_per_rank":9.559,"ave_neighs":55.315972,"wall_time":"0:00:09","filename":"log-symmetrix-NaCl-6x6x6.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"6x6x6","atoms":1728,"atoms_per_gpu":864.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":418.347,"ms_per_step":2.390360155564639,"msteps_per_day":36.1451808,"katom_step_per_s":722.904,"katom_step_per_s_per_gpu":361.452,"loop_time_s":1.19518,"mem_mb_per_rank":18.15,"ave_neighs":55.315972,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-6x6x6.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"6x6x6","atoms":1728,"atoms_per_gpu":576.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":490.161,"ms_per_step":2.0401459928472483,"msteps_per_day":42.3499104,"katom_step_per_s":846.998,"katom_step_per_s_per_gpu":282.3326666666667,"loop_time_s":1.02007,"mem_mb_per_rank":17.89,"ave_neighs":55.315972,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-6x6x6.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"6x6x6","atoms":1728,"atoms_per_gpu":432.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":478.077,"ms_per_step":2.0917132595795236,"msteps_per_day":41.3058528,"katom_step_per_s":826.118,"katom_step_per_s_per_gpu":206.5295,"loop_time_s":1.04586,"mem_mb_per_rank":14.98,"ave_neighs":55.315972,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-6x6x6.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"5x5x10","atoms":2000,"atoms_per_gpu":1000.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":395.573,"ms_per_step":2.5279784009525423,"msteps_per_day":34.177507199999994,"katom_step_per_s":791.145,"katom_step_per_s_per_gpu":395.5725,"loop_time_s":1.26399,"mem_mb_per_rank":16.2,"ave_neighs":55.338,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-5x5x10.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"5x5x10","atoms":2000,"atoms_per_gpu":666.67,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":475.763,"ms_per_step":2.101886863837667,"msteps_per_day":41.10592319999999,"katom_step_per_s":951.526,"katom_step_per_s_per_gpu":317.1753333333333,"loop_time_s":1.05094,"mem_mb_per_rank":15.77,"ave_neighs":55.338,"wall_time":"0:00:10","filename":"log-symmetrix-NaCl-5x5x10.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"5x5x10","atoms":2000,"atoms_per_gpu":500.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":513.935,"ms_per_step":1.9457713524083786,"msteps_per_day":44.403983999999994,"katom_step_per_s":1028.0,"katom_step_per_s_per_gpu":257.0,"loop_time_s":0.972885,"mem_mb_per_rank":16.17,"ave_neighs":55.338,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-5x5x10.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"5x5x15","atoms":3000,"atoms_per_gpu":1000.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":395.142,"ms_per_step":2.5307357861224573,"msteps_per_day":34.140268799999994,"katom_step_per_s":1185.0,"katom_step_per_s_per_gpu":395.0,"loop_time_s":1.26537,"mem_mb_per_rank":16.22,"ave_neighs":55.262667,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-5x5x15.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"5x5x15","atoms":3000,"atoms_per_gpu":750.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":454.501,"ms_per_step":2.2002151810447064,"msteps_per_day":39.2688864,"katom_step_per_s":1364.0,"katom_step_per_s_per_gpu":341.0,"loop_time_s":1.10011,"mem_mb_per_rank":16.05,"ave_neighs":55.262667,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-5x5x15.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"10x10x5","atoms":4000,"atoms_per_gpu":1000.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":358.529,"ms_per_step":2.789174655327742,"msteps_per_day":30.976905600000002,"katom_step_per_s":1434.0,"katom_step_per_s_per_gpu":358.5,"loop_time_s":1.39459,"mem_mb_per_rank":16.01,"ave_neighs":55.286,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-10x10x5.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"8x8x8","atoms":4096,"atoms_per_gpu":4096.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":189.195,"ms_per_step":5.285551943761727,"msteps_per_day":16.346448,"katom_step_per_s":774.944,"katom_step_per_s_per_gpu":774.944,"loop_time_s":2.64277,"mem_mb_per_rank":9.584,"ave_neighs":55.295898,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-8x8x8.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"8x8x8","atoms":4096,"atoms_per_gpu":2048.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":250.981,"ms_per_step":3.984365350365167,"msteps_per_day":21.6847584,"katom_step_per_s":1028.0,"katom_step_per_s_per_gpu":514.0,"loop_time_s":1.99218,"mem_mb_per_rank":22.71,"ave_neighs":55.295898,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-8x8x8.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"8x8x8","atoms":4096,"atoms_per_gpu":1365.33,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":316.841,"ms_per_step":3.1561571892526534,"msteps_per_day":27.3750624,"katom_step_per_s":1298.0,"katom_step_per_s_per_gpu":432.6666666666667,"loop_time_s":1.57808,"mem_mb_per_rank":21.72,"ave_neighs":55.295898,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-8x8x8.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"8x8x8","atoms":4096,"atoms_per_gpu":1024.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":348.517,"ms_per_step":2.8693004932327546,"msteps_per_day":30.1118688,"katom_step_per_s":1428.0,"katom_step_per_s_per_gpu":357.0,"loop_time_s":1.43465,"mem_mb_per_rank":17.61,"ave_neighs":55.295898,"wall_time":"0:00:11","filename":"log-symmetrix-NaCl-8x8x8.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"12x12x12","atoms":13824,"atoms_per_gpu":13824.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":59.483,"ms_per_step":16.811525982213407,"msteps_per_day":5.1393312,"katom_step_per_s":822.295,"katom_step_per_s_per_gpu":822.295,"loop_time_s":8.40575,"mem_mb_per_rank":12.57,"ave_neighs":55.337095,"wall_time":"0:00:18","filename":"log-symmetrix-NaCl-12x12x12.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"12x12x12","atoms":13824,"atoms_per_gpu":6912.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":96.481,"ms_per_step":10.364735025549072,"msteps_per_day":8.335958399999999,"katom_step_per_s":1334.0,"katom_step_per_s_per_gpu":667.0,"loop_time_s":5.18237,"mem_mb_per_rank":34.19,"ave_neighs":55.337095,"wall_time":"0:00:15","filename":"log-symmetrix-NaCl-12x12x12.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"12x12x12","atoms":13824,"atoms_per_gpu":4608.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":132.853,"ms_per_step":7.527116436964163,"msteps_per_day":11.478499200000002,"katom_step_per_s":1837.0,"katom_step_per_s_per_gpu":612.3333333333334,"loop_time_s":3.76355,"mem_mb_per_rank":34.54,"ave_neighs":55.337095,"wall_time":"0:00:14","filename":"log-symmetrix-NaCl-12x12x12.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"12x12x12","atoms":13824,"atoms_per_gpu":3456.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":158.591,"ms_per_step":6.305528056447087,"msteps_per_day":13.7022624,"katom_step_per_s":2192.0,"katom_step_per_s_per_gpu":548.0,"loop_time_s":3.15276,"mem_mb_per_rank":24.07,"ave_neighs":55.337095,"wall_time":"0:00:13","filename":"log-symmetrix-NaCl-12x12x12.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"10x10x20","atoms":16000,"atoms_per_gpu":8000.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":86.69,"ms_per_step":11.535355865728459,"msteps_per_day":7.490016,"katom_step_per_s":1387.0,"katom_step_per_s_per_gpu":693.5,"loop_time_s":5.76768,"mem_mb_per_rank":27.91,"ave_neighs":55.320875,"wall_time":"0:00:16","filename":"log-symmetrix-NaCl-10x10x20.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"10x10x20","atoms":16000,"atoms_per_gpu":5333.33,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":120.94,"ms_per_step":8.26856292376385,"msteps_per_day":10.449216,"katom_step_per_s":1935.0,"katom_step_per_s_per_gpu":645.0,"loop_time_s":4.13428,"mem_mb_per_rank":27.0,"ave_neighs":55.320875,"wall_time":"0:00:15","filename":"log-symmetrix-NaCl-10x10x20.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"10x10x20","atoms":16000,"atoms_per_gpu":4000.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":150.498,"ms_per_step":6.644606572844823,"msteps_per_day":13.0030272,"katom_step_per_s":2408.0,"katom_step_per_s_per_gpu":602.0,"loop_time_s":3.32231,"mem_mb_per_rank":27.84,"ave_neighs":55.320875,"wall_time":"0:00:14","filename":"log-symmetrix-NaCl-10x10x20.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"10x10x30","atoms":24000,"atoms_per_gpu":8000.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":86.213,"ms_per_step":11.599178778142509,"msteps_per_day":7.4488031999999995,"katom_step_per_s":2069.0,"katom_step_per_s_per_gpu":689.6666666666666,"loop_time_s":5.79958,"mem_mb_per_rank":28.14,"ave_neighs":55.332417,"wall_time":"0:00:16","filename":"log-symmetrix-NaCl-10x10x30.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"10x10x30","atoms":24000,"atoms_per_gpu":6000.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":109.103,"ms_per_step":9.165650807035554,"msteps_per_day":9.426499199999999,"katom_step_per_s":2618.0,"katom_step_per_s_per_gpu":654.5,"loop_time_s":4.58282,"mem_mb_per_rank":28.0,"ave_neighs":55.332417,"wall_time":"0:00:15","filename":"log-symmetrix-NaCl-10x10x30.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"20x20x10","atoms":32000,"atoms_per_gpu":8000.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":83.534,"ms_per_step":11.97117341441808,"msteps_per_day":7.2173376000000005,"katom_step_per_s":2673.0,"katom_step_per_s_per_gpu":668.25,"loop_time_s":5.9856,"mem_mb_per_rank":28.06,"ave_neighs":55.336375,"wall_time":"0:00:17","filename":"log-symmetrix-NaCl-20x20x10.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x16","atoms":32768,"atoms_per_gpu":32768.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":25.384,"ms_per_step":39.39489442168295,"msteps_per_day":2.1931776000000003,"katom_step_per_s":831.793,"katom_step_per_s_per_gpu":831.793,"loop_time_s":19.6972,"mem_mb_per_rank":22.36,"ave_neighs":55.327393,"wall_time":"0:00:33","filename":"log-symmetrix-NaCl-16x16x16.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x16","atoms":32768,"atoms_per_gpu":16384.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":44.804,"ms_per_step":22.31943576466387,"msteps_per_day":3.8710656,"katom_step_per_s":1468.0,"katom_step_per_s_per_gpu":734.0,"loop_time_s":11.1596,"mem_mb_per_rank":56.17,"ave_neighs":55.327393,"wall_time":"0:00:22","filename":"log-symmetrix-NaCl-16x16x16.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x16","atoms":32768,"atoms_per_gpu":10922.67,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":59.599,"ms_per_step":16.77880501350694,"msteps_per_day":5.1493535999999995,"katom_step_per_s":1953.0,"katom_step_per_s_per_gpu":651.0,"loop_time_s":8.38936,"mem_mb_per_rank":49.67,"ave_neighs":55.327393,"wall_time":"0:00:20","filename":"log-symmetrix-NaCl-16x16x16.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x16","atoms":32768,"atoms_per_gpu":8192.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":79.473,"ms_per_step":12.58288978646836,"msteps_per_day":6.8664672,"katom_step_per_s":2604.0,"katom_step_per_s_per_gpu":651.0,"loop_time_s":6.29147,"mem_mb_per_rank":32.56,"ave_neighs":55.327393,"wall_time":"0:00:17","filename":"log-symmetrix-NaCl-16x16x16.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"20x20x20","atoms":64000,"atoms_per_gpu":64000.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":13.044,"ms_per_step":76.66360012266176,"msteps_per_day":1.1270016,"katom_step_per_s":834.827,"katom_step_per_s_per_gpu":834.827,"loop_time_s":38.3313,"mem_mb_per_rank":37.77,"ave_neighs":55.340063,"wall_time":"0:00:55","filename":"log-symmetrix-NaCl-20x20x20.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"20x20x20","atoms":64000,"atoms_per_gpu":32000.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":23.831,"ms_per_step":41.9621501405732,"msteps_per_day":2.0589984,"katom_step_per_s":1525.0,"katom_step_per_s_per_gpu":762.5,"loop_time_s":20.9813,"mem_mb_per_rank":82.69,"ave_neighs":55.340063,"wall_time":"0:00:34","filename":"log-symmetrix-NaCl-20x20x20.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"20x20x20","atoms":64000,"atoms_per_gpu":21333.33,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":34.283,"ms_per_step":29.168975877256948,"msteps_per_day":2.9620512000000003,"katom_step_per_s":2194.0,"katom_step_per_s_per_gpu":731.3333333333334,"loop_time_s":14.5847,"mem_mb_per_rank":74.03,"ave_neighs":55.340063,"wall_time":"0:00:28","filename":"log-symmetrix-NaCl-20x20x20.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"20x20x20","atoms":64000,"atoms_per_gpu":16000.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":44.525,"ms_per_step":22.459292532285232,"msteps_per_day":3.84696,"katom_step_per_s":2850.0,"katom_step_per_s_per_gpu":712.5,"loop_time_s":11.2297,"mem_mb_per_rank":49.29,"ave_neighs":55.340063,"wall_time":"0:00:23","filename":"log-symmetrix-NaCl-20x20x20.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x32","atoms":65536,"atoms_per_gpu":32768.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":23.519,"ms_per_step":42.51881457544964,"msteps_per_day":2.0320416,"katom_step_per_s":1541.0,"katom_step_per_s_per_gpu":770.5,"loop_time_s":21.2594,"mem_mb_per_rank":63.43,"ave_neighs":55.337219,"wall_time":"0:00:35","filename":"log-symmetrix-NaCl-16x16x32.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x32","atoms":65536,"atoms_per_gpu":21845.33,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":34.178,"ms_per_step":29.258587395400554,"msteps_per_day":2.9529791999999997,"katom_step_per_s":2240.0,"katom_step_per_s_per_gpu":746.6666666666666,"loop_time_s":14.6294,"mem_mb_per_rank":55.39,"ave_neighs":55.337219,"wall_time":"0:00:28","filename":"log-symmetrix-NaCl-16x16x32.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x32","atoms":65536,"atoms_per_gpu":16384.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":44.612,"ms_per_step":22.415493589168833,"msteps_per_day":3.8544768000000005,"katom_step_per_s":2924.0,"katom_step_per_s_per_gpu":731.0,"loop_time_s":11.2078,"mem_mb_per_rank":56.36,"ave_neighs":55.337219,"wall_time":"0:00:23","filename":"log-symmetrix-NaCl-16x16x32.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x48","atoms":98304,"atoms_per_gpu":32768.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":23.488,"ms_per_step":42.57493188010899,"msteps_per_day":2.0293632,"katom_step_per_s":2309.0,"katom_step_per_s_per_gpu":769.6666666666666,"loop_time_s":21.2878,"mem_mb_per_rank":63.04,"ave_neighs":55.341919,"wall_time":"0:00:36","filename":"log-symmetrix-NaCl-16x16x48.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"16x16x48","atoms":98304,"atoms_per_gpu":24576.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":30.78,"ms_per_step":32.48862897985705,"msteps_per_day":2.659392,"katom_step_per_s":3026.0,"katom_step_per_s_per_gpu":756.5,"loop_time_s":16.2444,"mem_mb_per_rank":58.81,"ave_neighs":55.341919,"wall_time":"0:00:30","filename":"log-symmetrix-NaCl-16x16x48.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x25","atoms":125000,"atoms_per_gpu":125000.0,"gpus":1,"nodes":1,"status":"completed","timesteps_per_s":6.688,"ms_per_step":149.52153110047848,"msteps_per_day":0.5778432,"katom_step_per_s":835.957,"katom_step_per_s_per_gpu":835.957,"loop_time_s":74.7647,"mem_mb_per_rank":65.75,"ave_neighs":55.336864,"wall_time":"0:01:40","filename":"log-symmetrix-NaCl-25x25x25.G-1-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x25","atoms":125000,"atoms_per_gpu":62500.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":12.47,"ms_per_step":80.19246190858058,"msteps_per_day":1.077408,"katom_step_per_s":1559.0,"katom_step_per_s_per_gpu":779.5,"loop_time_s":40.0952,"mem_mb_per_rank":126.9,"ave_neighs":55.336864,"wall_time":"0:00:59","filename":"log-symmetrix-NaCl-25x25x25.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x25","atoms":125000,"atoms_per_gpu":41666.67,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":18.231,"ms_per_step":54.8516263507213,"msteps_per_day":1.5751584,"katom_step_per_s":2279.0,"katom_step_per_s_per_gpu":759.6666666666666,"loop_time_s":27.4265,"mem_mb_per_rank":111.6,"ave_neighs":55.336864,"wall_time":"0:00:45","filename":"log-symmetrix-NaCl-25x25x25.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x25","atoms":125000,"atoms_per_gpu":31250.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":23.85,"ms_per_step":41.92872117400419,"msteps_per_day":2.0606400000000002,"katom_step_per_s":2981.0,"katom_step_per_s_per_gpu":745.25,"loop_time_s":20.9641,"mem_mb_per_rank":70.8,"ave_neighs":55.336864,"wall_time":"0:00:35","filename":"log-symmetrix-NaCl-25x25x25.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"32x32x16","atoms":131072,"atoms_per_gpu":32768.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":23.055,"ms_per_step":43.37453914552158,"msteps_per_day":1.991952,"katom_step_per_s":3022.0,"katom_step_per_s_per_gpu":755.5,"loop_time_s":21.6874,"mem_mb_per_rank":62.98,"ave_neighs":55.327682,"wall_time":"0:00:37","filename":"log-symmetrix-NaCl-32x32x16.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"31x31x31","atoms":238328,"atoms_per_gpu":119164.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":6.619,"ms_per_step":151.08022359873092,"msteps_per_day":0.5718816,"katom_step_per_s":1578.0,"katom_step_per_s_per_gpu":789.0,"loop_time_s":75.5373,"mem_mb_per_rank":196.8,"ave_neighs":55.311269,"wall_time":"0:01:41","filename":"log-symmetrix-NaCl-31x31x31.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"31x31x31","atoms":238328,"atoms_per_gpu":79442.67,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":9.703,"ms_per_step":103.06090899721737,"msteps_per_day":0.8383392,"katom_step_per_s":2312.0,"katom_step_per_s_per_gpu":770.6666666666666,"loop_time_s":51.5314,"mem_mb_per_rank":171.6,"ave_neighs":55.311269,"wall_time":"0:01:13","filename":"log-symmetrix-NaCl-31x31x31.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"31x31x31","atoms":238328,"atoms_per_gpu":59582.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":12.824,"ms_per_step":77.97878976918278,"msteps_per_day":1.1079936000000001,"katom_step_per_s":3056.0,"katom_step_per_s_per_gpu":764.0,"loop_time_s":38.989,"mem_mb_per_rank":107.6,"ave_neighs":55.311269,"wall_time":"0:00:58","filename":"log-symmetrix-NaCl-31x31x31.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x50","atoms":250000,"atoms_per_gpu":125000.0,"gpus":2,"nodes":1,"status":"completed","timesteps_per_s":6.35,"ms_per_step":157.48031496062993,"msteps_per_day":0.54864,"katom_step_per_s":1587.0,"katom_step_per_s_per_gpu":793.5,"loop_time_s":78.7415,"mem_mb_per_rank":155.6,"ave_neighs":55.31904,"wall_time":"0:01:45","filename":"log-symmetrix-NaCl-25x25x50.G-2-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x50","atoms":250000,"atoms_per_gpu":83333.33,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":9.321,"ms_per_step":107.284626113078,"msteps_per_day":0.8053344,"katom_step_per_s":2330.0,"katom_step_per_s_per_gpu":776.6666666666666,"loop_time_s":53.6397,"mem_mb_per_rank":131.4,"ave_neighs":55.31904,"wall_time":"0:01:16","filename":"log-symmetrix-NaCl-25x25x50.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x50","atoms":250000,"atoms_per_gpu":62500.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":12.409,"ms_per_step":80.58667096462244,"msteps_per_day":1.0721376,"katom_step_per_s":3102.0,"katom_step_per_s_per_gpu":775.5,"loop_time_s":40.2925,"mem_mb_per_rank":127.3,"ave_neighs":55.31904,"wall_time":"0:01:00","filename":"log-symmetrix-NaCl-25x25x50.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"35x36x36","atoms":362880,"atoms_per_gpu":120960.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":6.463,"ms_per_step":154.7269070091289,"msteps_per_day":0.5584032,"katom_step_per_s":2345.0,"katom_step_per_s_per_gpu":781.6666666666666,"loop_time_s":77.3623,"mem_mb_per_rank":236.6,"ave_neighs":55.338117,"wall_time":"0:01:44","filename":"log-symmetrix-NaCl-35x36x36.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"35x36x36","atoms":362880,"atoms_per_gpu":90720.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":8.522,"ms_per_step":117.34334663224595,"msteps_per_day":0.7363008000000001,"katom_step_per_s":3093.0,"katom_step_per_s_per_gpu":773.25,"loop_time_s":58.6698,"mem_mb_per_rank":141.6,"ave_neighs":55.338117,"wall_time":"0:01:22","filename":"log-symmetrix-NaCl-35x36x36.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x75","atoms":375000,"atoms_per_gpu":125000.0,"gpus":3,"nodes":1,"status":"completed","timesteps_per_s":6.346,"ms_per_step":157.5795776867318,"msteps_per_day":0.5482944000000001,"katom_step_per_s":2380.0,"katom_step_per_s_per_gpu":793.3333333333334,"loop_time_s":78.785,"mem_mb_per_rank":155.9,"ave_neighs":55.335451,"wall_time":"0:01:46","filename":"log-symmetrix-NaCl-25x25x75.G-3-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"25x25x75","atoms":375000,"atoms_per_gpu":93750.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":8.386,"ms_per_step":119.24636298592894,"msteps_per_day":0.7245503999999999,"katom_step_per_s":3145.0,"katom_step_per_s_per_gpu":786.25,"loop_time_s":59.6231,"mem_mb_per_rank":141.1,"ave_neighs":55.335451,"wall_time":"0:01:23","filename":"log-symmetrix-NaCl-25x25x75.G-4-t8","error_msg":""},{"system_key":"nacl","system_label":"NaCl","model_label":"MACE-MP-0b3","model_family":"MACE-MP-0b3","run_dir":"run-NaCl-0b3-a100","rep_label":"50x50x25","atoms":500000,"atoms_per_gpu":125000.0,"gpus":4,"nodes":1,"status":"completed","timesteps_per_s":6.265,"ms_per_step":159.6169193934557,"msteps_per_day":0.541296,"katom_step_per_s":3133.0,"katom_step_per_s_per_gpu":783.25,"loop_time_s":79.8083,"mem_mb_per_rank":156.1,"ave_neighs":55.34236,"wall_time":"0:01:48","filename":"log-symmetrix-NaCl-50x50x25.G-4-t8","error_msg":""}],"strong":{"nacl":{"MACE-MP-0b3":[{"rep_label":"1x1x1","atoms":8,"base_gpus":1,"gpus":1,"katom_step_per_s":15.042,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":162.4584384,"ms_per_step":0.5318283300696801},{"rep_label":"1x1x1","atoms":8,"base_gpus":1,"gpus":2,"katom_step_per_s":3.942,"speedup":0.2620662145991225,"ideal_speedup":2.0,"efficiency_pct":13.103310729956124,"msteps_per_day":42.5690208,"ms_per_step":2.0296449947939608},{"rep_label":"1x1x1","atoms":8,"base_gpus":1,"gpus":3,"katom_step_per_s":3.393,"speedup":0.22556840845632228,"ideal_speedup":3.0,"efficiency_pct":7.518946948544077,"msteps_per_day":36.6436224,"ms_per_step":2.3578454951003973},{"rep_label":"1x1x1","atoms":8,"base_gpus":1,"gpus":4,"katom_step_per_s":2.805,"speedup":0.18647786198643798,"ideal_speedup":4.0,"efficiency_pct":4.661946549660949,"msteps_per_day":30.2952096,"ms_per_step":2.8519360367785676},{"rep_label":"2x2x2","atoms":64,"base_gpus":1,"gpus":1,"katom_step_per_s":103.832,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":140.17294080000002,"ms_per_step":0.6163814464253574},{"rep_label":"2x2x2","atoms":64,"base_gpus":1,"gpus":2,"katom_step_per_s":41.07,"speedup":0.395542799907543,"ideal_speedup":2.0,"efficiency_pct":19.777139995377148,"msteps_per_day":55.4440896,"ms_per_step":1.558326606556815},{"rep_label":"2x2x2","atoms":64,"base_gpus":1,"gpus":3,"katom_step_per_s":40.661,"speedup":0.39160374451036295,"ideal_speedup":3.0,"efficiency_pct":13.053458150345431,"msteps_per_day":54.892512,"ms_per_step":1.5739851730596697},{"rep_label":"2x2x2","atoms":64,"base_gpus":1,"gpus":4,"katom_step_per_s":29.876,"speedup":0.2877340318976809,"ideal_speedup":4.0,"efficiency_pct":7.193350797442022,"msteps_per_day":40.3324704,"ms_per_step":2.1421945926724093},{"rep_label":"4x4x4","atoms":512,"base_gpus":1,"gpus":1,"katom_step_per_s":449.685,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":75.8844288,"ms_per_step":1.1385735040282732},{"rep_label":"4x4x4","atoms":512,"base_gpus":1,"gpus":2,"katom_step_per_s":334.069,"speedup":0.7428955824632799,"ideal_speedup":2.0,"efficiency_pct":37.14477912316399,"msteps_per_day":56.374185600000004,"ms_per_step":1.5326163753929245},{"rep_label":"4x4x4","atoms":512,"base_gpus":1,"gpus":3,"katom_step_per_s":355.895,"speedup":0.7914317800237944,"ideal_speedup":3.0,"efficiency_pct":26.381059334126483,"msteps_per_day":60.0572448,"ms_per_step":1.4386274343374474},{"rep_label":"4x4x4","atoms":512,"base_gpus":1,"gpus":4,"katom_step_per_s":321.265,"speedup":0.7144223178447134,"ideal_speedup":4.0,"efficiency_pct":17.860557946117837,"msteps_per_day":54.2134944,"ms_per_step":1.5936991510364622},{"rep_label":"6x6x6","atoms":1728,"base_gpus":1,"gpus":1,"katom_step_per_s":704.918,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":35.245929600000004,"ms_per_step":2.4513468925501116},{"rep_label":"6x6x6","atoms":1728,"base_gpus":1,"gpus":2,"katom_step_per_s":722.904,"speedup":1.0255150244425593,"ideal_speedup":2.0,"efficiency_pct":51.275751222127965,"msteps_per_day":36.1451808,"ms_per_step":2.390360155564639},{"rep_label":"6x6x6","atoms":1728,"base_gpus":1,"gpus":3,"katom_step_per_s":846.998,"speedup":1.2015553582118772,"ideal_speedup":3.0,"efficiency_pct":40.05184527372924,"msteps_per_day":42.3499104,"ms_per_step":2.0401459928472483},{"rep_label":"6x6x6","atoms":1728,"base_gpus":1,"gpus":4,"katom_step_per_s":826.118,"speedup":1.171934891717902,"ideal_speedup":4.0,"efficiency_pct":29.29837229294755,"msteps_per_day":41.3058528,"ms_per_step":2.091713259579524},{"rep_label":"5x5x10","atoms":2000,"base_gpus":2,"gpus":2,"katom_step_per_s":791.145,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":34.177507199999994,"ms_per_step":2.527978400952543},{"rep_label":"5x5x10","atoms":2000,"base_gpus":2,"gpus":3,"katom_step_per_s":951.526,"speedup":1.2027201081976122,"ideal_speedup":1.5,"efficiency_pct":80.18134054650749,"msteps_per_day":41.10592319999999,"ms_per_step":2.1018868638376675},{"rep_label":"5x5x10","atoms":2000,"base_gpus":2,"gpus":4,"katom_step_per_s":1028.0,"speedup":1.2993825404951052,"ideal_speedup":2.0,"efficiency_pct":64.96912702475525,"msteps_per_day":44.403983999999994,"ms_per_step":1.9457713524083788},{"rep_label":"5x5x15","atoms":3000,"base_gpus":3,"gpus":3,"katom_step_per_s":1185.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":34.140268799999994,"ms_per_step":2.5307357861224578},{"rep_label":"5x5x15","atoms":3000,"base_gpus":3,"gpus":4,"katom_step_per_s":1364.0,"speedup":1.1510548523206752,"ideal_speedup":1.3333333333333333,"efficiency_pct":86.32911392405063,"msteps_per_day":39.2688864,"ms_per_step":2.2002151810447064},{"rep_label":"8x8x8","atoms":4096,"base_gpus":1,"gpus":1,"katom_step_per_s":774.944,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":16.346448,"ms_per_step":5.285551943761728},{"rep_label":"8x8x8","atoms":4096,"base_gpus":1,"gpus":2,"katom_step_per_s":1028.0,"speedup":1.3265474666556551,"ideal_speedup":2.0,"efficiency_pct":66.32737333278276,"msteps_per_day":21.6847584,"ms_per_step":3.9843653503651675},{"rep_label":"8x8x8","atoms":4096,"base_gpus":1,"gpus":3,"katom_step_per_s":1298.0,"speedup":1.674959739026304,"ideal_speedup":3.0,"efficiency_pct":55.8319913008768,"msteps_per_day":27.3750624,"ms_per_step":3.1561571892526534},{"rep_label":"8x8x8","atoms":4096,"base_gpus":1,"gpus":4,"katom_step_per_s":1428.0,"speedup":1.8427137960936533,"ideal_speedup":4.0,"efficiency_pct":46.067844902341335,"msteps_per_day":30.1118688,"ms_per_step":2.869300493232755},{"rep_label":"12x12x12","atoms":13824,"base_gpus":1,"gpus":1,"katom_step_per_s":822.295,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":5.1393312,"ms_per_step":16.811525982213407},{"rep_label":"12x12x12","atoms":13824,"base_gpus":1,"gpus":2,"katom_step_per_s":1334.0,"speedup":1.622288837947452,"ideal_speedup":2.0,"efficiency_pct":81.1144418973726,"msteps_per_day":8.335958399999999,"ms_per_step":10.364735025549074},{"rep_label":"12x12x12","atoms":13824,"base_gpus":1,"gpus":3,"katom_step_per_s":1837.0,"speedup":2.2339914507567236,"ideal_speedup":3.0,"efficiency_pct":74.46638169189079,"msteps_per_day":11.478499200000002,"ms_per_step":7.527116436964163},{"rep_label":"12x12x12","atoms":13824,"base_gpus":1,"gpus":4,"katom_step_per_s":2192.0,"speedup":2.665709994588317,"ideal_speedup":4.0,"efficiency_pct":66.64274986470792,"msteps_per_day":13.7022624,"ms_per_step":6.305528056447088},{"rep_label":"10x10x20","atoms":16000,"base_gpus":2,"gpus":2,"katom_step_per_s":1387.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":7.490016,"ms_per_step":11.535355865728459},{"rep_label":"10x10x20","atoms":16000,"base_gpus":2,"gpus":3,"katom_step_per_s":1935.0,"speedup":1.395097332372026,"ideal_speedup":1.5,"efficiency_pct":93.00648882480172,"msteps_per_day":10.449216,"ms_per_step":8.26856292376385},{"rep_label":"10x10x20","atoms":16000,"base_gpus":2,"gpus":4,"katom_step_per_s":2408.0,"speedup":1.7361211247296322,"ideal_speedup":2.0,"efficiency_pct":86.80605623648161,"msteps_per_day":13.0030272,"ms_per_step":6.644606572844823},{"rep_label":"10x10x30","atoms":24000,"base_gpus":3,"gpus":3,"katom_step_per_s":2069.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":7.4488031999999995,"ms_per_step":11.599178778142509},{"rep_label":"10x10x30","atoms":24000,"base_gpus":3,"gpus":4,"katom_step_per_s":2618.0,"speedup":1.265345577573707,"ideal_speedup":1.3333333333333333,"efficiency_pct":94.90091831802803,"msteps_per_day":9.426499199999999,"ms_per_step":9.165650807035556},{"rep_label":"16x16x16","atoms":32768,"base_gpus":1,"gpus":1,"katom_step_per_s":831.793,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":2.1931776000000003,"ms_per_step":39.39489442168295},{"rep_label":"16x16x16","atoms":32768,"base_gpus":1,"gpus":2,"katom_step_per_s":1468.0,"speedup":1.7648621712373151,"ideal_speedup":2.0,"efficiency_pct":88.24310856186575,"msteps_per_day":3.8710656,"ms_per_step":22.31943576466387},{"rep_label":"16x16x16","atoms":32768,"base_gpus":1,"gpus":3,"katom_step_per_s":1953.0,"speedup":2.347939932170624,"ideal_speedup":3.0,"efficiency_pct":78.26466440568747,"msteps_per_day":5.1493535999999995,"ms_per_step":16.77880501350694},{"rep_label":"16x16x16","atoms":32768,"base_gpus":1,"gpus":4,"katom_step_per_s":2604.0,"speedup":3.1305865762274987,"ideal_speedup":4.0,"efficiency_pct":78.26466440568747,"msteps_per_day":6.8664672,"ms_per_step":12.582889786468362},{"rep_label":"20x20x20","atoms":64000,"base_gpus":1,"gpus":1,"katom_step_per_s":834.827,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":1.1270016,"ms_per_step":76.66360012266176},{"rep_label":"20x20x20","atoms":64000,"base_gpus":1,"gpus":2,"katom_step_per_s":1525.0,"speedup":1.826725776717811,"ideal_speedup":2.0,"efficiency_pct":91.33628883589054,"msteps_per_day":2.0589984,"ms_per_step":41.9621501405732},{"rep_label":"20x20x20","atoms":64000,"base_gpus":1,"gpus":3,"katom_step_per_s":2194.0,"speedup":2.6280894125369687,"ideal_speedup":3.0,"efficiency_pct":87.60298041789896,"msteps_per_day":2.9620512000000003,"ms_per_step":29.168975877256948},{"rep_label":"20x20x20","atoms":64000,"base_gpus":1,"gpus":4,"katom_step_per_s":2850.0,"speedup":3.413880959767712,"ideal_speedup":4.0,"efficiency_pct":85.34702399419281,"msteps_per_day":3.84696,"ms_per_step":22.459292532285232},{"rep_label":"16x16x32","atoms":65536,"base_gpus":2,"gpus":2,"katom_step_per_s":1541.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":2.0320416,"ms_per_step":42.51881457544964},{"rep_label":"16x16x32","atoms":65536,"base_gpus":2,"gpus":3,"katom_step_per_s":2240.0,"speedup":1.45360155743024,"ideal_speedup":1.5,"efficiency_pct":96.90677049534933,"msteps_per_day":2.9529791999999997,"ms_per_step":29.258587395400554},{"rep_label":"16x16x32","atoms":65536,"base_gpus":2,"gpus":4,"katom_step_per_s":2924.0,"speedup":1.8974691758598312,"ideal_speedup":2.0,"efficiency_pct":94.87345879299156,"msteps_per_day":3.8544768000000005,"ms_per_step":22.415493589168833},{"rep_label":"16x16x48","atoms":98304,"base_gpus":3,"gpus":3,"katom_step_per_s":2309.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":2.0293632,"ms_per_step":42.57493188010899},{"rep_label":"16x16x48","atoms":98304,"base_gpus":3,"gpus":4,"katom_step_per_s":3026.0,"speedup":1.310524036379385,"ideal_speedup":1.3333333333333333,"efficiency_pct":98.28930272845389,"msteps_per_day":2.659392,"ms_per_step":32.488628979857054},{"rep_label":"25x25x25","atoms":125000,"base_gpus":1,"gpus":1,"katom_step_per_s":835.957,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":0.5778432,"ms_per_step":149.52153110047848},{"rep_label":"25x25x25","atoms":125000,"base_gpus":1,"gpus":2,"katom_step_per_s":1559.0,"speedup":1.8649284592389321,"ideal_speedup":2.0,"efficiency_pct":93.2464229619466,"msteps_per_day":1.077408,"ms_per_step":80.19246190858061},{"rep_label":"25x25x25","atoms":125000,"base_gpus":1,"gpus":3,"katom_step_per_s":2279.0,"speedup":2.7262167790927045,"ideal_speedup":3.0,"efficiency_pct":90.87389263642348,"msteps_per_day":1.5751584,"ms_per_step":54.8516263507213},{"rep_label":"25x25x25","atoms":125000,"base_gpus":1,"gpus":4,"katom_step_per_s":2981.0,"speedup":3.5659728909501327,"ideal_speedup":4.0,"efficiency_pct":89.14932227375331,"msteps_per_day":2.0606400000000002,"ms_per_step":41.92872117400419},{"rep_label":"31x31x31","atoms":238328,"base_gpus":2,"gpus":2,"katom_step_per_s":1578.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":0.5718816,"ms_per_step":151.08022359873092},{"rep_label":"31x31x31","atoms":238328,"base_gpus":2,"gpus":3,"katom_step_per_s":2312.0,"speedup":1.4651457541191382,"ideal_speedup":1.5,"efficiency_pct":97.67638360794254,"msteps_per_day":0.8383392,"ms_per_step":103.06090899721737},{"rep_label":"31x31x31","atoms":238328,"base_gpus":2,"gpus":4,"katom_step_per_s":3056.0,"speedup":1.9366286438529785,"ideal_speedup":2.0,"efficiency_pct":96.83143219264892,"msteps_per_day":1.1079936000000001,"ms_per_step":77.97878976918278},{"rep_label":"25x25x50","atoms":250000,"base_gpus":2,"gpus":2,"katom_step_per_s":1587.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":0.54864,"ms_per_step":157.48031496062993},{"rep_label":"25x25x50","atoms":250000,"base_gpus":2,"gpus":3,"katom_step_per_s":2330.0,"speedup":1.4681789540012602,"ideal_speedup":1.5,"efficiency_pct":97.87859693341736,"msteps_per_day":0.8053344,"ms_per_step":107.284626113078},{"rep_label":"25x25x50","atoms":250000,"base_gpus":2,"gpus":4,"katom_step_per_s":3102.0,"speedup":1.9546313799621928,"ideal_speedup":2.0,"efficiency_pct":97.73156899810964,"msteps_per_day":1.0721376,"ms_per_step":80.58667096462246},{"rep_label":"35x36x36","atoms":362880,"base_gpus":3,"gpus":3,"katom_step_per_s":2345.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":0.5584032,"ms_per_step":154.7269070091289},{"rep_label":"35x36x36","atoms":362880,"base_gpus":3,"gpus":4,"katom_step_per_s":3093.0,"speedup":1.3189765458422176,"ideal_speedup":1.3333333333333333,"efficiency_pct":98.92324093816633,"msteps_per_day":0.7363008000000001,"ms_per_step":117.34334663224594},{"rep_label":"25x25x75","atoms":375000,"base_gpus":3,"gpus":3,"katom_step_per_s":2380.0,"speedup":1.0,"ideal_speedup":1.0,"efficiency_pct":100.0,"msteps_per_day":0.5482944000000001,"ms_per_step":157.5795776867318},{"rep_label":"25x25x75","atoms":375000,"base_gpus":3,"gpus":4,"katom_step_per_s":3145.0,"speedup":1.3214285714285714,"ideal_speedup":1.3333333333333333,"efficiency_pct":99.10714285714286,"msteps_per_day":0.7245503999999999,"ms_per_step":119.24636298592895}]}},"weak":{"nacl":{"MACE-MP-0b3":{"1000":[{"atoms_per_gpu":1000,"gpus":2,"rep_label":"5x5x10","atoms":2000,"katom_step_per_s":791.145,"katom_step_per_s_per_gpu":395.5725,"weak_eff_pct":100.0,"base_gpus":2,"msteps_per_day":34.177507199999994,"ms_per_step":2.527978400952543},{"atoms_per_gpu":1000,"gpus":3,"rep_label":"5x5x15","atoms":3000,"katom_step_per_s":1185.0,"katom_step_per_s_per_gpu":395.0,"weak_eff_pct":99.89104413091894,"base_gpus":2,"msteps_per_day":34.140268799999994,"ms_per_step":2.5307357861224578},{"atoms_per_gpu":1000,"gpus":4,"rep_label":"10x10x5","atoms":4000,"katom_step_per_s":1434.0,"katom_step_per_s_per_gpu":358.5,"weak_eff_pct":90.63535681151143,"base_gpus":2,"msteps_per_day":30.976905600000002,"ms_per_step":2.789174655327742}],"8000":[{"atoms_per_gpu":8000,"gpus":2,"rep_label":"10x10x20","atoms":16000,"katom_step_per_s":1387.0,"katom_step_per_s_per_gpu":693.5,"weak_eff_pct":100.0,"base_gpus":2,"msteps_per_day":7.490016,"ms_per_step":11.535355865728459},{"atoms_per_gpu":8000,"gpus":3,"rep_label":"10x10x30","atoms":24000,"katom_step_per_s":2069.0,"katom_step_per_s_per_gpu":689.6666666666666,"weak_eff_pct":99.44976352520474,"base_gpus":2,"msteps_per_day":7.4488031999999995,"ms_per_step":11.599178778142509},{"atoms_per_gpu":8000,"gpus":4,"rep_label":"20x20x10","atoms":32000,"katom_step_per_s":2673.0,"katom_step_per_s_per_gpu":668.25,"weak_eff_pct":96.3594416887761,"base_gpus":2,"msteps_per_day":7.2173376000000005,"ms_per_step":11.97117341441808}],"16384":[{"atoms_per_gpu":16384,"gpus":2,"rep_label":"16x16x16","atoms":32768,"katom_step_per_s":1468.0,"katom_step_per_s_per_gpu":734.0,"weak_eff_pct":100.0,"base_gpus":2,"msteps_per_day":3.8710656,"ms_per_step":22.31943576466387},{"atoms_per_gpu":16384,"gpus":4,"rep_label":"16x16x32","atoms":65536,"katom_step_per_s":2924.0,"katom_step_per_s_per_gpu":731.0,"weak_eff_pct":99.57146683331847,"base_gpus":2,"msteps_per_day":3.8544768000000005,"ms_per_step":22.415493589168833}],"32768":[{"atoms_per_gpu":32768,"gpus":1,"rep_label":"16x16x16","atoms":32768,"katom_step_per_s":831.793,"katom_step_per_s_per_gpu":831.793,"weak_eff_pct":100.0,"base_gpus":1,"msteps_per_day":2.1931776000000003,"ms_per_step":39.39489442168295},{"atoms_per_gpu":32768,"gpus":2,"rep_label":"16x16x32","atoms":65536,"katom_step_per_s":1541.0,"katom_step_per_s_per_gpu":770.5,"weak_eff_pct":92.65285219035611,"base_gpus":1,"msteps_per_day":2.0320416,"ms_per_step":42.51881457544964},{"atoms_per_gpu":32768,"gpus":3,"rep_label":"16x16x48","atoms":98304,"katom_step_per_s":2309.0,"katom_step_per_s_per_gpu":769.6666666666666,"weak_eff_pct":92.53072801764891,"base_gpus":1,"msteps_per_day":2.0293632,"ms_per_step":42.57493188010899},{"atoms_per_gpu":32768,"gpus":4,"rep_label":"32x32x16","atoms":131072,"katom_step_per_s":3022.0,"katom_step_per_s_per_gpu":755.5,"weak_eff_pct":90.82492908919004,"base_gpus":1,"msteps_per_day":1.991952,"ms_per_step":43.37453914552158}],"62500":[{"atoms_per_gpu":62500,"gpus":2,"rep_label":"25x25x25","atoms":125000,"katom_step_per_s":1559.0,"katom_step_per_s_per_gpu":779.5,"weak_eff_pct":100.0,"base_gpus":2,"msteps_per_day":1.077408,"ms_per_step":80.19246190858061},{"atoms_per_gpu":62500,"gpus":4,"rep_label":"25x25x50","atoms":250000,"katom_step_per_s":3102.0,"katom_step_per_s_per_gpu":775.5,"weak_eff_pct":99.51082598235766,"base_gpus":2,"msteps_per_day":1.0721376,"ms_per_step":80.58667096462246}],"125000":[{"atoms_per_gpu":125000,"gpus":1,"rep_label":"25x25x25","atoms":125000,"katom_step_per_s":835.957,"katom_step_per_s_per_gpu":835.957,"weak_eff_pct":100.0,"base_gpus":1,"msteps_per_day":0.5778432,"ms_per_step":149.52153110047848},{"atoms_per_gpu":125000,"gpus":2,"rep_label":"25x25x50","atoms":250000,"katom_step_per_s":1587.0,"katom_step_per_s_per_gpu":793.5,"weak_eff_pct":94.94617224880383,"base_gpus":1,"msteps_per_day":0.54864,"ms_per_step":157.48031496062993},{"atoms_per_gpu":125000,"gpus":3,"rep_label":"25x25x75","atoms":375000,"katom_step_per_s":2380.0,"katom_step_per_s_per_gpu":793.3333333333334,"weak_eff_pct":94.88636363636364,"base_gpus":1,"msteps_per_day":0.5482944000000001,"ms_per_step":157.5795776867318},{"atoms_per_gpu":125000,"gpus":4,"rep_label":"50x50x25","atoms":500000,"katom_step_per_s":3133.0,"katom_step_per_s_per_gpu":783.25,"weak_eff_pct":93.67523923444976,"base_gpus":1,"msteps_per_day":0.541296,"ms_per_step":159.6169193934557}]}}}}</script>
+  <script>
+  (function() {
+    const DATA = JSON.parse(document.getElementById("benchmark-data").textContent);
+    const HAS_VEGA = typeof window.vegaEmbed !== "undefined";
+    const VL_SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json";
+
+    const SYS_MAP = Object.fromEntries(DATA.systems.map(s => [s.key, s]));
+    const MODEL_MAP = Object.fromEntries(DATA.models.map(m => [m.label, m]));
+    const GPU_PALETTE = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17becf"];
+    const DASH_SVG = { "-": "", "--": "6,4", "-.": "7,3,2,3", ":": "2,3" };
+    const DASH_VL = { "-": [1, 0], "--": [6, 4], "-.": [7, 3, 2, 3], ":": [2, 3] };
+    const SHAPE_VL = { "o": "circle", "s": "square", "^": "triangle-up", "D": "diamond", "v": "triangle-down", "P": "cross", "*": "star", "X": "cross" };
+    const SHAPE_PALETTE = ["circle", "square", "triangle-up", "diamond", "triangle-down", "cross", "triangle-right", "triangle-left"];
+    const VIRIDIS_STOPS = [
+      [68, 1, 84],
+      [72, 40, 120],
+      [62, 74, 137],
+      [49, 104, 142],
+      [38, 130, 142],
+      [31, 158, 137],
+      [53, 183, 121],
+      [109, 205, 89],
+      [180, 222, 44],
+      [253, 231, 37],
+    ];
+    function viridisColor(t) {
+      const clamped = Math.max(0, Math.min(0.92, t));
+      const scaled = clamped * (VIRIDIS_STOPS.length - 1);
+      const i = Math.min(VIRIDIS_STOPS.length - 2, Math.floor(scaled));
+      const f = scaled - i;
+      const c0 = VIRIDIS_STOPS[i], c1 = VIRIDIS_STOPS[i + 1];
+      const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+      const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+      const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+      return `#${[r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+    }
+    function viridisMapForValues(vals) {
+      const uniq = [...new Set(vals.map(Number).filter(v => v > 0))].sort((a, b) => a - b);
+      if (uniq.length <= 1) {
+        return Object.fromEntries(uniq.map(v => [v, viridisColor(0.45)]));
+      }
+      const logs = uniq.map(v => Math.log10(v));
+      const lo = logs[0], span = Math.max(1e-9, logs[logs.length - 1] - lo);
+      return Object.fromEntries(uniq.map((v, i) => [v, viridisColor(((logs[i] - lo) / span) * 0.92)]));
+    }
+    const GPU_SHAPE_MAP = Object.fromEntries(
+      DATA.gpu_counts.map((g, i) => [g, SHAPE_PALETTE[i % SHAPE_PALETTE.length]])
+    );
+
+    function getCssVar(name, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
+    }
+
+    const THEME_STORAGE_KEY = "mace-bench-theme";
+    const themeSelectEl = document.getElementById("theme-select");
+    function updateBackLinkTheme(chosen) {
+      const backLink = document.querySelector("nav.topnav a[href]");
+      if (!backLink) return;
+      const href = backLink.getAttribute("href") || "";
+      if (!href || href.startsWith("#")) return;
+      const base = href.split("?")[0];
+      backLink.setAttribute("href", `${base}?theme=${encodeURIComponent(chosen)}`);
+    }
+    function applyReportTheme(theme, rerender = false) {
+      const valid = new Set(["blue", "indigo", "teal", "amber", "dark"]);
+      const chosen = valid.has(theme) ? theme : "blue";
+      document.documentElement.setAttribute("data-report-theme", chosen);
+      document.documentElement.setAttribute("data-bs-theme", chosen === "dark" ? "dark" : "light");
+      if (themeSelectEl && themeSelectEl.value !== chosen) themeSelectEl.value = chosen;
+      updateBackLinkTheme(chosen);
+      try { localStorage.setItem(THEME_STORAGE_KEY, chosen); } catch (_) {}
+      if (rerender && typeof renderExplorer === "function") {
+        renderExplorer();
+        renderBars();
+        renderStrong();
+        renderWeak();
+        renderSystemTab();
+      }
+    }
+    (() => {
+      let initial = "";
+      try {
+        const params = new URLSearchParams(window.location.search);
+        initial = params.get("theme") || "";
+      } catch (_) {}
+      if (!initial) {
+        try { initial = localStorage.getItem(THEME_STORAGE_KEY) || ""; } catch (_) {}
+      }
+      if (initial) applyReportTheme(initial, false);
+    })();
+    if (themeSelectEl) {
+      themeSelectEl.addEventListener("change", () => applyReportTheme(themeSelectEl.value, true));
+    }
+
+    function svgDashSwatch(dashKey, color) {
+      const strokeCol = color || getCssVar("--chart-text", "#334155");
+      const dash = DASH_SVG[dashKey] || "";
+      const dashAttr = dash ? ` stroke-dasharray="${dash}"` : "";
+      return `<svg width="22" height="10" viewBox="0 0 22 10" style="vertical-align:middle;flex-shrink:0;"><line x1="1" y1="5" x2="21" y2="5" stroke="${strokeCol}" stroke-width="2.2"${dashAttr} /></svg>`;
+    }
+
+    function svgShapeSwatch(shape, color) {
+      const fillCol = color || getCssVar("--chart-text", "#334155");
+      return `<svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;flex-shrink:0;">${svgMarker(shape || "circle", 7, 7, 4.4, fillCol)}</svg>`;
+    }
+
+    function assignShapesByColor(domain, colorOf) {
+      const colorCounts = new Map();
+      return domain.map(item => {
+        const col = colorOf(item) || "#1f77b4";
+        const idx = colorCounts.get(col) || 0;
+        colorCounts.set(col, idx + 1);
+        return SHAPE_PALETTE[idx % SHAPE_PALETTE.length];
+      });
+    }
+
+    function svgMarker(shape, cx, cy, r, fill) {
+      const x = Number(cx), y = Number(cy);
+      const xS = x.toFixed(1), yS = y.toFixed(1);
+      const common = `fill="${fill}" stroke="#fff" stroke-width="0.9"`;
+      switch (shape) {
+        case "square": {
+          const s = (r * 1.75).toFixed(1);
+          const ox = (x - r * 0.875).toFixed(1), oy = (y - r * 0.875).toFixed(1);
+          return `<rect x="${ox}" y="${oy}" width="${s}" height="${s}" ${common} />`;
+        }
+        case "triangle-up": {
+          const pts = `${xS},${(y - r * 1.15).toFixed(1)} ${(x + r * 1.05).toFixed(1)},${(y + r * 0.9).toFixed(1)} ${(x - r * 1.05).toFixed(1)},${(y + r * 0.9).toFixed(1)}`;
+          return `<polygon points="${pts}" ${common} />`;
+        }
+        case "triangle-down": {
+          const pts = `${xS},${(y + r * 1.15).toFixed(1)} ${(x + r * 1.05).toFixed(1)},${(y - r * 0.9).toFixed(1)} ${(x - r * 1.05).toFixed(1)},${(y - r * 0.9).toFixed(1)}`;
+          return `<polygon points="${pts}" ${common} />`;
+        }
+        case "triangle-right": {
+          const pts = `${(x + r * 1.15).toFixed(1)},${yS} ${(x - r * 0.9).toFixed(1)},${(y - r * 1.05).toFixed(1)} ${(x - r * 0.9).toFixed(1)},${(y + r * 1.05).toFixed(1)}`;
+          return `<polygon points="${pts}" ${common} />`;
+        }
+        case "triangle-left": {
+          const pts = `${(x - r * 1.15).toFixed(1)},${yS} ${(x + r * 0.9).toFixed(1)},${(y - r * 1.05).toFixed(1)} ${(x + r * 0.9).toFixed(1)},${(y + r * 1.05).toFixed(1)}`;
+          return `<polygon points="${pts}" ${common} />`;
+        }
+        case "diamond": {
+          const d = r * 1.2;
+          const pts = `${xS},${(y - d).toFixed(1)} ${(x + d).toFixed(1)},${yS} ${xS},${(y + d).toFixed(1)} ${(x - d).toFixed(1)},${yS}`;
+          return `<polygon points="${pts}" ${common} />`;
+        }
+        case "cross": {
+          const a = (r * 0.38).toFixed(1), b = (r * 1.1).toFixed(1);
+          const x1 = (x - Number(b)).toFixed(1), x2 = (x - Number(a)).toFixed(1);
+          const x3 = (x + Number(a)).toFixed(1), x4 = (x + Number(b)).toFixed(1);
+          const y1 = (y - Number(b)).toFixed(1), y2 = (y - Number(a)).toFixed(1);
+          const y3 = (y + Number(a)).toFixed(1), y4 = (y + Number(b)).toFixed(1);
+          const d = `M${x2},${y1} H${x3} V${y2} H${x4} V${y3} H${x3} V${y4} H${x2} V${y3} H${x1} V${y2} H${x2} Z`;
+          return `<path d="${d}" ${common} />`;
+        }
+        default:
+          return `<circle cx="${xS}" cy="${yS}" r="${r.toFixed(1)}" ${common} />`;
+      }
+    }
+
+    const fmtNum = (v, d = 3) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtInt = (v) => (v === null || v === undefined) ? "—" : Number(v).toLocaleString();
+    const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmtTick = (v) => {
+      if (v >= 1e6) return (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + "M";
+      if (v >= 1e3) return (v / 1e3).toFixed(v % 1e3 === 0 ? 0 : 1) + "k";
+      if (Math.abs(v) >= 10 || v === 0) return Number(v).toFixed(0);
+      if (Math.abs(v) >= 1) return Number(v).toFixed(1).replace(/\.0$/, "");
+      return Number(v).toPrecision(2);
+    };
+
+    const tooltipEl = document.getElementById("svg-tooltip");
+    function showTip(evt, htmlStr) {
+      if (!tooltipEl) return;
+      tooltipEl.innerHTML = htmlStr;
+      tooltipEl.style.display = "block";
+      const pad = 14;
+      let left = evt.clientX + pad;
+      let top = evt.clientY + pad;
+      if (left + 290 > window.innerWidth) left = Math.max(8, evt.clientX - 280);
+      if (top + 160 > window.innerHeight) top = Math.max(8, evt.clientY - 140);
+      tooltipEl.style.left = left + "px";
+      tooltipEl.style.top = top + "px";
+    }
+    function hideTip() {
+      if (tooltipEl) tooltipEl.style.display = "none";
+    }
+
+    function embedVega(containerId, spec) {
+      const el = document.getElementById(containerId);
+      if (!el) return Promise.resolve();
+      const textCol = getCssVar("--chart-text", "#334155");
+      const gridCol = getCssVar("--chart-grid", "#e2e8f0");
+      const axisCol = getCssVar("--chart-axis", "#cbd5e1");
+      const themedSpec = {
+        ...spec,
+        background: "transparent",
+        config: {
+          ...(spec.config || {}),
+          axis: {
+            domainColor: axisCol,
+            gridColor: gridCol,
+            tickColor: axisCol,
+            labelColor: textCol,
+            titleColor: textCol,
+            ...((spec.config && spec.config.axis) || {}),
+          },
+          legend: {
+            labelColor: textCol,
+            titleColor: textCol,
+            ...((spec.config && spec.config.legend) || {}),
+          },
+          title: {
+            color: getCssVar("--heading", "#0f172a"),
+            ...((spec.config && spec.config.title) || {}),
+          },
+          view: {
+            stroke: axisCol,
+            ...((spec.config && spec.config.view) || {}),
+          },
+        },
+      };
+      return window.vegaEmbed(el, themedSpec, {
+        actions: { export: true, source: false, compiled: false, editor: false },
+        renderer: "svg",
+      });
+    }
+
+    function renderSvgScatter(containerId, opts) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const { seriesList, xTitle, yTitle, xType = "linear", yType = "linear", title = "", idealLine = null } = opts;
+      const validSeries = seriesList
+        .map(s => ({
+          ...s,
+          points: s.points.filter(p => p.x != null && p.y != null && (xType !== "log" || p.x > 0) && (yType !== "log" || p.y > 0)),
+        }))
+        .filter(s => s.points.length > 0);
+
+      if (!validSeries.length) {
+        el.innerHTML = `<p class="muted">No matching data points to display.</p>`;
+        return;
+      }
+
+      const hidden = new Set();
+      function draw() {
+        const active = validSeries.filter(s => !hidden.has(s.name));
+        const allPts = active.flatMap(s => s.points);
+        if (idealLine && idealLine.points) allPts.push(...idealLine.points);
+
+        const W = Math.max(540, el.clientWidth || 720);
+        const H = opts.height || 380;
+        const pad = { t: title ? 36 : 16, r: 22, b: 48, l: 70 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        let xs = allPts.map(p => xType === "log" ? Math.log10(p.x) : p.x);
+        let ys = allPts.map(p => yType === "log" ? Math.log10(p.y) : p.y);
+        let xMin = xs.length ? Math.min(...xs) : 0;
+        let xMax = xs.length ? Math.max(...xs) : 1;
+        let yMin = ys.length ? Math.min(...ys) : 0;
+        let yMax = ys.length ? Math.max(...ys) : 1;
+        if (xMin === xMax) { xMin -= 0.5; xMax += 0.5; }
+        if (yMin === yMax) { yMin -= 0.5; yMax += 0.5; }
+        const xSpan = xMax - xMin;
+        const ySpan = yMax - yMin;
+        xMin -= xSpan * 0.04; xMax += xSpan * 0.04;
+        if (yType === "linear" && yMin >= 0 && opts.zeroBase) yMin = 0;
+        else yMin -= ySpan * 0.06;
+        yMax += ySpan * 0.07;
+
+        const mapX = v => pad.l + (((xType === "log" ? Math.log10(v) : v) - xMin) / (xMax - xMin)) * pw;
+        const mapY = v => pad.t + ph - (((yType === "log" ? Math.log10(v) : v) - yMin) / (yMax - yMin)) * ph;
+
+        function makeTicks(minV, maxV, isLog) {
+          if (isLog) {
+            const e0 = Math.floor(minV), e1 = Math.ceil(maxV);
+            const t = [];
+            for (let e = e0; e <= e1; e++) {
+              const val = Math.pow(10, e);
+              if (e >= minV - 0.05 && e <= maxV + 0.05) t.push(val);
+            }
+            return t;
+          }
+          const n = 5, step = (maxV - minV) / n;
+          return Array.from({ length: n + 1 }, (_, i) => minV + i * step);
+        }
+
+        const xTicks = opts.xTickVals ? opts.xTickVals : makeTicks(xMin, xMax, xType === "log");
+        const yTicks = makeTicks(yMin, yMax, yType === "log");
+
+        const gridCol = getCssVar("--chart-grid", "#e2e8f0");
+        const axisCol = getCssVar("--chart-axis", "#cbd5e1");
+        const textCol = getCssVar("--chart-text", "#334155");
+        const headingCol = getCssVar("--heading", "#0f172a");
+        const idealCol = getCssVar("--chart-ideal", "#111827");
+
+        let svgParts = [`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;font-family:inherit;">`];
+        if (title) {
+          svgParts.push(`<text x="${W / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="${headingCol}">${escHtml(title)}</text>`);
+        }
+        // Grid + ticks
+        xTicks.forEach(tv => {
+          const px = mapX(tv);
+          if (px < pad.l - 1 || px > pad.l + pw + 1) return;
+          svgParts.push(`<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${pad.t + ph}" stroke="${gridCol}" stroke-dasharray="3,3" />`);
+          svgParts.push(`<text x="${px.toFixed(1)}" y="${pad.t + ph + 16}" text-anchor="middle" font-size="11" fill="${textCol}">${escHtml(fmtTick(tv))}</text>`);
+        });
+        yTicks.forEach(tv => {
+          const py = mapY(tv);
+          if (py < pad.t - 1 || py > pad.t + ph + 1) return;
+          svgParts.push(`<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${pad.l + pw}" y2="${py.toFixed(1)}" stroke="${gridCol}" stroke-dasharray="3,3" />`);
+          svgParts.push(`<text x="${pad.l - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="${textCol}">${escHtml(fmtTick(tv))}</text>`);
+        });
+        svgParts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="${axisCol}" />`);
+        svgParts.push(`<text x="${pad.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(xTitle)}</text>`);
+        svgParts.push(`<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(yTitle)}</text>`);
+
+        if (idealLine && idealLine.points.length >= 2) {
+          const ptsAttr = idealLine.points.map(p => `${mapX(p.x).toFixed(1)},${mapY(p.y).toFixed(1)}`).join(" ");
+          svgParts.push(`<polyline fill="none" stroke="${idealCol}" stroke-width="1.5" stroke-dasharray="4,4" points="${ptsAttr}" />`);
+        }
+
+        const pointMeta = [];
+        active.forEach(s => {
+          const ptsAttr = s.points.map(p => `${mapX(p.x).toFixed(1)},${mapY(p.y).toFixed(1)}`).join(" ");
+          const dashAttr = s.dash ? ` stroke-dasharray="${s.dash}"` : "";
+          svgParts.push(`<polyline fill="none" stroke="${s.color}" stroke-width="2" opacity="0.9"${dashAttr} points="${ptsAttr}" />`);
+          s.points.forEach(p => {
+            const cx = mapX(p.x).toFixed(1), cy = mapY(p.y).toFixed(1);
+            const idx = pointMeta.length;
+            pointMeta.push({ cx, cy, color: s.color, tip: p.tip });
+            svgParts.push(svgMarker(s.shape || "circle", cx, cy, 4.2, s.color));
+            svgParts.push(`<circle class="svg-hit" data-idx="${idx}" cx="${cx}" cy="${cy}" r="10" fill="transparent" style="cursor:pointer;" />`);
+          });
+        });
+        svgParts.push(`<circle id="${containerId}-ring" cx="-50" cy="-50" r="7" fill="none" stroke="#0f172a" stroke-width="2" style="pointer-events:none;display:none;" />`);
+        svgParts.push(`</svg>`);
+
+        const legHtml = validSeries.map(s => {
+          const dashAttr = s.dash ? ` stroke-dasharray="${s.dash}"` : "";
+          return `<span class="svg-leg-item${hidden.has(s.name) ? " off" : ""}" data-series="${escHtml(s.name)}"><svg width="26" height="14" viewBox="0 0 26 14" style="flex-shrink:0;"><line x1="1" y1="7" x2="25" y2="7" stroke="${s.color}" stroke-width="2"${dashAttr} />${svgMarker(s.shape || "circle", 13, 7, 4.0, s.color)}</svg>${escHtml(s.name)}</span>`;
+        }).join("");
+        el.innerHTML = `<div class="svg-chart-wrap"><div class="svg-legend">${legHtml}</div>${svgParts.join("")}</div>`;
+
+        el.querySelectorAll(".svg-leg-item").forEach(item => {
+          item.addEventListener("click", () => {
+            const name = item.dataset.series;
+            if (hidden.has(name)) hidden.delete(name);
+            else hidden.add(name);
+            draw();
+          });
+        });
+        const ring = document.getElementById(`${containerId}-ring`);
+        el.querySelectorAll(".svg-hit").forEach(hit => {
+          hit.addEventListener("mouseenter", evt => {
+            const meta = pointMeta[Number(hit.dataset.idx)];
+            if (ring) {
+              ring.setAttribute("cx", meta.cx);
+              ring.setAttribute("cy", meta.cy);
+              ring.setAttribute("stroke", meta.color);
+              ring.style.display = "block";
+            }
+            showTip(evt, meta.tip);
+          });
+          hit.addEventListener("mousemove", evt => {
+            const meta = pointMeta[Number(hit.dataset.idx)];
+            showTip(evt, meta.tip);
+          });
+          hit.addEventListener("mouseleave", () => {
+            if (ring) ring.style.display = "none";
+            hideTip();
+          });
+        });
+      }
+      draw();
+    }
+
+    function renderSvgBars(containerId, opts) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const { categories, seriesList, yTitle } = opts;
+      const W = Math.max(540, el.clientWidth || 720);
+      const H = opts.height || 380;
+      const pad = { t: 24, r: 22, b: 50, l: 74 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+      const maxVal = Math.max(1, ...seriesList.flatMap(s => s.bars.map(b => b.value || 0))) * 1.12;
+      const groupW = pw / Math.max(1, categories.length);
+      const barW = Math.min(48, (groupW * 0.76) / Math.max(1, seriesList.length));
+
+      const gridCol = getCssVar("--chart-grid", "#e2e8f0");
+      const axisCol = getCssVar("--chart-axis", "#cbd5e1");
+      const textCol = getCssVar("--chart-text", "#334155");
+      const headingCol = getCssVar("--heading", "#0f172a");
+      const yTicks = Array.from({ length: 6 }, (_, i) => (maxVal * i) / 5);
+      let svgParts = [`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;font-family:inherit;">`];
+      yTicks.forEach(tv => {
+        const py = pad.t + ph - (tv / maxVal) * ph;
+        svgParts.push(`<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${pad.l + pw}" y2="${py.toFixed(1)}" stroke="${gridCol}" stroke-dasharray="3,3" />`);
+        svgParts.push(`<text x="${pad.l - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="${textCol}">${escHtml(fmtTick(tv))}</text>`);
+      });
+      svgParts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="${axisCol}" />`);
+      svgParts.push(`<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(yTitle)}</text>`);
+
+      const barMeta = [];
+      categories.forEach((cat, cIdx) => {
+        const gx = pad.l + (cIdx + 0.5) * groupW;
+        svgParts.push(`<text x="${gx.toFixed(1)}" y="${pad.t + ph + 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${headingCol}">${escHtml(cat)}</text>`);
+        seriesList.forEach((s, sIdx) => {
+          const b = s.bars[cIdx];
+          if (!b || !b.value) return;
+          const bh = (b.value / maxVal) * ph;
+          const bx = gx + (sIdx - (seriesList.length - 1) / 2) * (barW + 4) - barW / 2;
+          const by = pad.t + ph - bh;
+          const idx = barMeta.length;
+          barMeta.push({ tip: b.tip });
+          svgParts.push(`<rect class="svg-bar" data-idx="${idx}" x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${s.color}" style="cursor:pointer;" />`);
+          svgParts.push(`<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="${textCol}">${escHtml(fmtTick(b.value))}</text>`);
+        });
+      });
+      svgParts.push(`</svg>`);
+      const legHtml = seriesList.map(s => `<span class="svg-leg-item"><span class="svg-leg-swatch" style="background:${s.color};"></span>${escHtml(s.name)}</span>`).join("");
+      el.innerHTML = `<div class="svg-chart-wrap"><div class="svg-legend">${legHtml}</div>${svgParts.join("")}</div>`;
+      el.querySelectorAll(".svg-bar").forEach(rect => {
+        rect.addEventListener("mouseenter", evt => showTip(evt, barMeta[Number(rect.dataset.idx)].tip));
+        rect.addEventListener("mousemove", evt => showTip(evt, barMeta[Number(rect.dataset.idx)].tip));
+        rect.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // Populate Explorer Controls
+    const expSystemsDiv = document.getElementById("exp-systems");
+    DATA.systems.forEach(s => {
+      const lbl = document.createElement("label");
+      lbl.className = "pill-check";
+      lbl.innerHTML = `<input type="checkbox" class="exp-system-cb" value="${escHtml(s.key)}" checked /> <span class="exp-sys-swatch" data-key="${escHtml(s.key)}"></span> ${escHtml(s.label)}`;
+      expSystemsDiv.appendChild(lbl);
+    });
+
+    const expModelsDiv = document.getElementById("exp-models");
+    DATA.models.forEach(m => {
+      const lbl = document.createElement("label");
+      lbl.className = "pill-check";
+      lbl.innerHTML = `<input type="checkbox" class="exp-model-cb" value="${escHtml(m.label)}" checked /> <span class="exp-model-swatch" data-label="${escHtml(m.label)}"></span> ${escHtml(m.label)}`;
+      expModelsDiv.appendChild(lbl);
+    });
+
+    const gpn = DATA.machine.gpus_per_node || 4;
+    const gpuDashKey = g => (g === 1 ? "-" : (g <= gpn ? "--" : ":"));
+    const defaultGpus = new Set();
+    if (DATA.gpu_counts.includes(1)) defaultGpus.add(1);
+    const singleNodeMax = Math.max(...DATA.gpu_counts.filter(g => g <= gpn), 0);
+    if (singleNodeMax) defaultGpus.add(singleNodeMax);
+    const multiMax = Math.max(...DATA.gpu_counts.filter(g => g > gpn), 0);
+    if (multiMax) defaultGpus.add(multiMax);
+    if (defaultGpus.size === 0 && DATA.gpu_counts.length) defaultGpus.add(DATA.gpu_counts[0]);
+
+    const expGpusDiv = document.getElementById("exp-gpus");
+    DATA.gpu_counts.forEach(g => {
+      const lbl = document.createElement("label");
+      lbl.className = "pill-check";
+      const chk = defaultGpus.has(g) ? "checked" : "";
+      lbl.innerHTML = `<input type="checkbox" class="exp-gpu-cb" value="${g}" ${chk} /> <span class="exp-gpu-swatch" data-gpus="${g}"></span> ${g}G`;
+      expGpusDiv.appendChild(lbl);
+    });
+
+    function updateExplorerControlSwatches(colorByModel) {
+      const sysTitle = document.getElementById("exp-systems-title");
+      const modTitle = document.getElementById("exp-models-title");
+      const gpuTitle = document.getElementById("exp-gpus-title");
+      if (sysTitle) sysTitle.textContent = colorByModel ? "Systems:" : "Systems (color):";
+      if (modTitle) modTitle.textContent = colorByModel ? "Models (color):" : "Models (line):";
+      if (gpuTitle) gpuTitle.textContent = colorByModel ? "GPUs (line + shape):" : "GPUs (shape):";
+
+      document.querySelectorAll(".exp-sys-swatch").forEach(el => {
+        const s = SYS_MAP[el.dataset.key];
+        const col = colorByModel ? "#94a3b8" : (s?.color || "#1f77b4");
+        el.innerHTML = `<span style="color:${col};font-weight:700;">●</span>`;
+      });
+      document.querySelectorAll(".exp-model-swatch").forEach(el => {
+        const m = MODEL_MAP[el.dataset.label];
+        if (colorByModel) {
+          el.innerHTML = `<span style="color:${m?.color || "#1f77b4"};font-weight:700;">●</span>`;
+        } else {
+          el.innerHTML = svgDashSwatch(m?.ls || "-");
+        }
+      });
+      document.querySelectorAll(".exp-gpu-swatch").forEach(el => {
+        const g = Number(el.dataset.gpus);
+        const sh = GPU_SHAPE_MAP[g];
+        if (colorByModel) {
+          el.innerHTML = `${svgDashSwatch(gpuDashKey(g))}${svgShapeSwatch(sh)}`;
+        } else {
+          el.innerHTML = svgShapeSwatch(sh);
+        }
+      });
+    }
+
+    const Y_TITLES = {
+      katom_step_per_s: "Aggregate Throughput (katom-step / s)",
+      msteps_per_day: "Simulation Speed (million steps / day)",
+      ms_per_step: "Time per Step (ms / step)",
+      katom_step_per_s_per_gpu: "Per-GPU Throughput (katom-step / s / GPU)",
+      loop_time_s: "Loop Time (s)",
+    };
+
+    function buildExplorerSpec() {
+      const selSystems = new Set([...document.querySelectorAll(".exp-system-cb:checked")].map(el => el.value));
+      const yKey = document.getElementById("exp-y").value;
+      const xKey = document.getElementById("exp-x").value;
+      const scale = document.getElementById("exp-scale").value;
+      const [xType, yType] = scale.split("-");
+      const selModels = new Set([...document.querySelectorAll(".exp-model-cb:checked")].map(el => el.value));
+      const selGpus = new Set([...document.querySelectorAll(".exp-gpu-cb:checked")].map(el => Number(el.value)));
+      const colorByModel = selSystems.size === 1 && selModels.size > 1;
+
+      const rows = DATA.runs
+        .filter(r => r.status === "completed" && selSystems.has(r.system_key) && selModels.has(r.model_label) && selGpus.has(r.gpus))
+        .filter(r => r[xKey] != null && r[yKey] != null && (xType !== "log" || r[xKey] > 0) && (yType !== "log" || r[yKey] > 0))
+        .map(r => ({
+          ...r,
+          x_val: r[xKey],
+          y_val: r[yKey],
+          series: colorByModel ? `${r.model_label} (${r.gpus}G)` : `${r.system_label} | ${r.model_label} (${r.gpus}G)`,
+          color_val: colorByModel ? (MODEL_MAP[r.model_label]?.color || "#1f77b4") : (SYS_MAP[r.system_key]?.color || "#1f77b4"),
+          dash_key: colorByModel ? gpuDashKey(r.gpus) : (MODEL_MAP[r.model_label]?.ls || "-"),
+        }));
+
+      const seriesDomain = [...new Set(rows.map(r => r.series))];
+      const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
+      const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
+      const seriesShapes = seriesDomain.map(s => GPU_SHAPE_MAP[rows.find(r => r.series === s).gpus] || "circle");
+      const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
+      const tooltipFields = [
+        { field: "system_label", type: "nominal", title: "System" },
+        { field: "model_label", type: "nominal", title: "Model" },
+        { field: "rep_label", type: "nominal", title: "Grid" },
+        { field: "atoms", type: "quantitative", title: "Atoms", format: "," },
+        { field: "atoms_per_gpu", type: "quantitative", title: "Atoms/GPU", format: ",.0f" },
+        { field: "gpus", type: "quantitative", title: "GPUs" },
+        { field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" },
+        { field: "timesteps_per_s", type: "quantitative", title: "Steps/s", format: ",.2f" },
+        { field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" },
+        { field: "katom_step_per_s", type: "quantitative", title: "katom-step/s", format: ",.1f" },
+        { field: "katom_step_per_s_per_gpu", type: "quantitative", title: "katom-s/GPU", format: ",.1f" },
+        { field: "mem_mb_per_rank", type: "quantitative", title: "Mem/Rank (MB)", format: ",.1f" },
+      ];
+
+      return {
+        $schema: VL_SCHEMA,
+        width: "container",
+        height: 410,
+        data: { values: rows },
+        layer: [
+          {
+            mark: { type: "line", strokeWidth: 2 },
+            encoding: {
+              x: { field: "x_val", type: "quantitative", title: xKey === "atoms" ? "Number of Atoms" : "Atoms / GPU", scale: { type: xType } },
+              y: { field: "y_val", type: "quantitative", title: Y_TITLES[yKey] || yKey, scale: { type: yType, zero: yType === "linear" } },
+              color: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesColors }, legend: null },
+              strokeDash: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesDashes }, legend: null },
+              order: { field: "x_val", type: "quantitative" },
+              opacity: { condition: { param: "series_sel", value: 0.92 }, value: 0.14 },
+            },
+          },
+          {
+            mark: { type: "point", filled: true, size: 62 },
+            params: [
+              { name: "grid", select: "interval", bind: "scales" },
+              { name: "series_sel", select: { type: "point", fields: ["series"] }, bind: "legend" },
+            ],
+            encoding: {
+              x: { field: "x_val", type: "quantitative", scale: { type: xType } },
+              y: { field: "y_val", type: "quantitative", scale: { type: yType, zero: yType === "linear" } },
+              color: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesColors }, legend: { orient: "bottom", columns: 3, title: null } },
+              shape: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesShapes }, legend: { orient: "bottom", columns: 3, title: null } },
+              opacity: { condition: { param: "series_sel", value: 1.0 }, value: 0.15 },
+              tooltip: tooltipFields,
+            },
+          },
+        ],
+        _shapeBySeries: shapeBySeries,
+      };
+    }
+
+    function renderExplorer() {
+      const selSystemsCount = document.querySelectorAll(".exp-system-cb:checked").length;
+      const selModelsCount = document.querySelectorAll(".exp-model-cb:checked").length;
+      updateExplorerControlSwatches(selSystemsCount === 1 && selModelsCount > 1);
+      const spec = buildExplorerSpec();
+      if (HAS_VEGA) {
+        const { _shapeBySeries, ...cleanSpec } = spec;
+        embedVega("chart-explorer", cleanSpec);
+        return;
+      }
+      const yKey = document.getElementById("exp-y").value;
+      const xKey = document.getElementById("exp-x").value;
+      const [xType, yType] = document.getElementById("exp-scale").value.split("-");
+      const grouped = new Map();
+      spec.data.values.forEach(r => {
+        if (!grouped.has(r.series)) grouped.set(r.series, []);
+        grouped.get(r.series).push(r);
+      });
+      const seriesList = [...grouped.entries()].map(([name, arr]) => {
+        arr.sort((a, b) => a.x_val - b.x_val);
+        return {
+          name,
+          color: arr[0].color_val,
+          dash: DASH_SVG[arr[0].dash_key] || "",
+          shape: spec._shapeBySeries[name] || "circle",
+          points: arr.map(r => ({
+            x: r.x_val,
+            y: r.y_val,
+            tip: `<strong>${escHtml(r.system_label)} | ${escHtml(r.model_label)}</strong><br>Grid: <code>${escHtml(r.rep_label)}</code> (${fmtInt(r.atoms)} atoms)<br>GPUs: ${r.gpus} (${fmtNum(r.atoms_per_gpu, 0)} atoms/GPU)<br>Speed: ${fmtNum(r.msteps_per_day, 3)} Msteps/day (${fmtNum(r.timesteps_per_s, 1)} steps/s, ${fmtNum(r.ms_per_step, 3)} ms/step)<br>Throughput: ${fmtNum(r.katom_step_per_s, 1)} katom-step/s (${fmtNum(r.katom_step_per_s_per_gpu, 1)}/GPU)<br>Mem/Rank: ${fmtNum(r.mem_mb_per_rank, 1)} MB`,
+          })),
+        };
+      });
+      renderSvgScatter("chart-explorer", {
+        seriesList,
+        xTitle: xKey === "atoms" ? "Number of Atoms" : "Atoms / GPU",
+        yTitle: Y_TITLES[yKey] || yKey,
+        xType,
+        yType,
+        zeroBase: yType === "linear",
+      });
+    }
+
+    ["exp-y", "exp-x", "exp-scale"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderExplorer);
+    });
+    document.querySelectorAll(".exp-system-cb, .exp-model-cb, .exp-gpu-cb").forEach(cb => cb.addEventListener("change", renderExplorer));
+
+    // Bars section
+    let activeBarMetric = "g1_sat_katom_s";
+    const BAR_TITLES = {
+      g1_sat_katom_s: "1-GPU Saturated Throughput (katom-step / s)",
+      peak_katom_s: "Peak Aggregate Throughput (katom-step / s)",
+      g1_max_atoms: "1-GPU Maximum Completed Atoms",
+    };
+
+    function buildBarsSpec() {
+      const statsMap = new Map(DATA.series_stats.map(s => [`${s.system_key}|||${s.model_label}`, s]));
+      const rows = [];
+      DATA.systems.forEach(s => {
+        DATA.models.forEach(m => {
+          const st = statsMap.get(`${s.key}|||${m.label}`);
+          if (!st) return;
+          rows.push({
+            system_label: s.label,
+            model_label: m.label,
+            value: st[activeBarMetric] || 0,
+            ave_neighs: st.ave_neighs ? Number(st.ave_neighs.toFixed(1)) : null,
+            peak_cfg: st.peak_gpus ? `${st.peak_gpus}G (${st.peak_rep})` : "—",
+            g1_max_rep: st.g1_max_rep || "—",
+          });
+        });
+      });
+      return {
+        $schema: VL_SCHEMA,
+        width: "container",
+        height: 360,
+        data: { values: rows },
+        mark: { type: "bar", cornerRadiusTopLeft: 3, cornerRadiusTopRight: 3 },
+        encoding: {
+          x: { field: "system_label", type: "nominal", sort: DATA.systems.map(s => s.label), title: null, axis: { labelAngle: -10 } },
+          xOffset: { field: "model_label", type: "nominal", sort: DATA.models.map(m => m.label) },
+          y: { field: "value", type: "quantitative", title: BAR_TITLES[activeBarMetric] },
+          color: { field: "model_label", type: "nominal", scale: { domain: DATA.models.map(m => m.label), range: DATA.models.map(m => m.color) }, legend: { orient: "top", title: null } },
+          tooltip: [
+            { field: "system_label", type: "nominal", title: "System" },
+            { field: "model_label", type: "nominal", title: "Model" },
+            { field: "value", type: "quantitative", title: BAR_TITLES[activeBarMetric], format: ",.1f" },
+            { field: "ave_neighs", type: "quantitative", title: "Ave neighs/atom", format: ".1f" },
+            { field: "peak_cfg", type: "nominal", title: "Peak config" },
+            { field: "g1_max_rep", type: "nominal", title: "1G max grid" },
+          ],
+        },
+      };
+    }
+
+    function renderBars() {
+      const spec = buildBarsSpec();
+      if (HAS_VEGA) {
+        embedVega("chart-bars", spec);
+        return;
+      }
+      const statsMap = new Map(DATA.series_stats.map(s => [`${s.system_key}|||${s.model_label}`, s]));
+      const categories = DATA.systems.map(s => s.label);
+      const seriesList = DATA.models.map(m => ({
+        name: m.label,
+        color: m.color,
+        bars: DATA.systems.map(s => {
+          const st = statsMap.get(`${s.key}|||${m.label}`);
+          const val = st ? (st[activeBarMetric] || 0) : 0;
+          return {
+            value: val,
+            tip: `<strong>${escHtml(s.label)} | ${escHtml(m.label)}</strong><br>${escHtml(BAR_TITLES[activeBarMetric])}: ${fmtNum(val, 1)}<br>Ave neighs/atom: ${st?.ave_neighs ? st.ave_neighs.toFixed(1) : "—"}<br>Peak config: ${st?.peak_gpus ? `${st.peak_gpus}G (${escHtml(st.peak_rep)})` : "—"}`,
+          };
+        }),
+      }));
+      renderSvgBars("chart-bars", { categories, seriesList, yTitle: BAR_TITLES[activeBarMetric], height: 370 });
+    }
+
+    document.querySelectorAll("#bar-tabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#bar-tabs .tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeBarMetric = btn.dataset.metric;
+        renderBars();
+      });
+    });
+
+    // Strong & Weak Scaling selectors
+    const scalingModelsDiv = document.getElementById("scaling-models");
+    DATA.models.forEach(m => {
+      const lbl = document.createElement("label");
+      lbl.className = "pill-check";
+      const sh = SHAPE_VL[m.marker] || "circle";
+      lbl.innerHTML = `<input type="checkbox" class="scaling-model-cb" value="${escHtml(m.label)}" checked /> ${svgDashSwatch(m.ls || "-")}${svgShapeSwatch(sh)} ${escHtml(m.label)}`;
+      scalingModelsDiv.appendChild(lbl);
+    });
+
+    const strongSysSel = document.getElementById("strong-sys");
+    const weakSysSel = document.getElementById("weak-sys");
+    DATA.systems.forEach(s => {
+      const o1 = document.createElement("option"); o1.value = s.key; o1.textContent = s.label; strongSysSel.appendChild(o1);
+      const o2 = document.createElement("option"); o2.value = s.key; o2.textContent = s.label; weakSysSel.appendChild(o2);
+    });
+
+    const strongHiddenAtoms = new Set();
+    const weakHiddenApgs = new Set();
+
+    function renderAtomColorLegend(containerId, title, colorMap, hiddenSet, onToggle) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const entries = Object.entries(colorMap || {})
+        .map(([k, col]) => [Number(k), col])
+        .sort((a, b) => a[0] - b[0]);
+      if (!entries.length) {
+        el.innerHTML = `<span class="muted">No matching series</span>`;
+        return;
+      }
+      const items = entries.map(([val, col]) => {
+        const chk = hiddenSet && hiddenSet.has(val) ? "" : "checked";
+        return `<label class="pill-check" style="padding:0.12rem 0.45rem;font-size:0.78rem;"><input type="checkbox" class="atom-toggle-cb" value="${val}" ${chk} /> <span style="display:inline-block;width:14px;height:4px;border-radius:2px;background:${col};"></span><span>${fmtInt(val)}</span></label>`;
+      }).join("");
+      el.innerHTML = `<span style="font-weight:700;color:var(--heading);">${escHtml(title)}:</span>${items}`;
+      if (hiddenSet && onToggle) {
+        el.querySelectorAll(".atom-toggle-cb").forEach(cb => {
+          cb.addEventListener("change", () => {
+            const v = Number(cb.value);
+            if (cb.checked) hiddenSet.delete(v);
+            else hiddenSet.add(v);
+            onToggle();
+          });
+        });
+      }
+    }
+
+    function buildStrongSpec() {
+      const sk = strongSysSel.value;
+      const metric = document.getElementById("strong-metric").value;
+      const baseMode = document.getElementById("strong-base").value;
+      const selModels = new Set([...document.querySelectorAll(".scaling-model-cb:checked")].map(el => el.value));
+      const sysStrong = DATA.strong[sk] || {};
+      const candidateRows = [];
+
+      Object.entries(sysStrong).forEach(([mLabel, sRows]) => {
+        if (!selModels.has(mLabel)) return;
+        const mStyle = MODEL_MAP[mLabel] || { ls: "-", marker: "o" };
+        const byGrid = new Map();
+        sRows.forEach(r => {
+          if (baseMode === "1" && r.base_gpus !== 1) return;
+          const k = `${r.atoms}|||${r.rep_label}`;
+          if (!byGrid.has(k)) byGrid.set(k, []);
+          byGrid.get(k).push(r);
+        });
+        const keys = [...byGrid.keys()].sort((a, b) => Number(a.split("|||")[0]) - Number(b.split("|||")[0]));
+        let pickKeys = keys;
+        if (keys.length > 5) {
+          const idxs = [0, Math.floor(keys.length * 0.25), Math.floor(keys.length * 0.5), Math.floor(keys.length * 0.75), keys.length - 1];
+          pickKeys = [...new Set(idxs)].map(i => keys[i]);
+        }
+        pickKeys.forEach(k => {
+          const arr = byGrid.get(k).sort((a, b) => a.gpus - b.gpus);
+          const series = `${mLabel}: ${arr[0].rep_label} (${arr[0].atoms.toLocaleString()})`;
+          arr.forEach(r => {
+            candidateRows.push({
+              ...r,
+              model_label: mLabel,
+              series,
+              y_val: r[metric],
+              dash_key: mStyle.ls || "-",
+              shape_val: SHAPE_VL[mStyle.marker] || "circle",
+            });
+          });
+        });
+      });
+
+      const atomColors = viridisMapForValues(candidateRows.map(r => r.atoms));
+      const rows = candidateRows.filter(r => !strongHiddenAtoms.has(r.atoms));
+      const allGpus = new Set(rows.map(r => r.gpus));
+      rows.forEach(r => { r.color_val = atomColors[r.atoms] || viridisColor(0.45); });
+
+      const sortedG = [...allGpus].sort((a, b) => a - b);
+      const seriesDomain = [...new Set(rows.map(r => r.series))].sort((a, b) => {
+        const ra = rows.find(r => r.series === a), rb = rows.find(r => r.series === b);
+        return (ra.atoms - rb.atoms) || ra.model_label.localeCompare(rb.model_label);
+      });
+      const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
+      const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
+      const seriesShapes = seriesDomain.map(s => rows.find(r => r.series === s).shape_val || "circle");
+      const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
+      const yTitle = metric === "efficiency_pct" ? "Parallel Efficiency (%)" : "Speedup (x)";
+
+      const layers = [];
+      if (sortedG.length) {
+        layers.push({
+          data: { values: sortedG.map(g => ({ gpus: g, ideal: metric === "efficiency_pct" ? 100 : g })) },
+          mark: { type: "line", strokeDash: [4, 4], strokeWidth: 1.5, color: "#111827" },
+          encoding: { x: { field: "gpus", type: "quantitative" }, y: { field: "ideal", type: "quantitative" } },
+        });
+      }
+      layers.push(
+        {
+          mark: { type: "line", strokeWidth: 2 },
+          encoding: {
+            x: { field: "gpus", type: "quantitative", title: "Number of GPUs", axis: { values: sortedG, format: "d" } },
+            y: { field: "y_val", type: "quantitative", title: yTitle, scale: { zero: true } },
+            color: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesColors }, legend: null },
+            strokeDash: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesDashes }, legend: null },
+            opacity: { condition: { param: "strong_sel", value: 0.92 }, value: 0.15 },
+          },
+        },
+        {
+          mark: { type: "point", filled: true, size: 68 },
+          params: [
+            { name: "strong_zoom", select: "interval", bind: "scales" },
+            { name: "strong_sel", select: { type: "point", fields: ["series"] }, bind: "legend" },
+          ],
+          encoding: {
+            x: { field: "gpus", type: "quantitative" },
+            y: { field: "y_val", type: "quantitative" },
+            color: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesColors }, legend: { orient: "bottom", columns: 2, title: null } },
+            shape: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesShapes }, legend: { orient: "bottom", columns: 2, title: null } },
+            opacity: { condition: { param: "strong_sel", value: 1.0 }, value: 0.15 },
+            tooltip: [
+              { field: "model_label", type: "nominal", title: "Model" },
+              { field: "rep_label", type: "nominal", title: "Grid" },
+              { field: "atoms", type: "quantitative", title: "Atoms", format: "," },
+              { field: "gpus", type: "quantitative", title: "GPUs" },
+              { field: "base_gpus", type: "quantitative", title: "Baseline GPUs" },
+              { field: "efficiency_pct", type: "quantitative", title: "Efficiency (%)", format: ".1f" },
+              { field: "speedup", type: "quantitative", title: "Speedup (x)", format: ".2f" },
+              { field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" },
+              { field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" },
+            ],
+          },
+        }
+      );
+
+      return {
+        $schema: VL_SCHEMA,
+        width: "container",
+        height: 360,
+        data: { values: rows },
+        layer: layers,
+        _sortedG: sortedG,
+        _yTitle: yTitle,
+        _metric: metric,
+        _shapeBySeries: shapeBySeries,
+        _atomColors: atomColors,
+      };
+    }
+
+    function renderStrong() {
+      const spec = buildStrongSpec();
+      renderAtomColorLegend("strong-atom-legend", "Atoms (Viridis)", spec._atomColors, strongHiddenAtoms, renderStrong);
+      if (HAS_VEGA) {
+        const cleanSpec = { ...spec };
+        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries; delete cleanSpec._atomColors;
+        embedVega("chart-strong", cleanSpec);
+        return;
+      }
+      const grouped = new Map();
+      spec.data.values.forEach(r => {
+        if (!grouped.has(r.series)) grouped.set(r.series, []);
+        grouped.get(r.series).push(r);
+      });
+      const seriesList = [...grouped.entries()].map(([name, arr]) => ({
+        name,
+        color: arr[0].color_val,
+        dash: DASH_SVG[arr[0].dash_key] || "",
+        shape: spec._shapeBySeries[name] || "circle",
+        points: arr.map(r => ({
+          x: r.gpus,
+          y: r.y_val,
+          tip: `<strong>${escHtml(r.model_label)} | <code>${escHtml(r.rep_label)}</code></strong><br>Atoms: ${fmtInt(r.atoms)} | GPUs: ${r.gpus} (base ${r.base_gpus}G)<br>Efficiency: ${fmtNum(r.efficiency_pct, 1)}% | Speedup: ${fmtNum(r.speedup, 2)}x<br>Speed: ${fmtNum(r.msteps_per_day, 3)} Msteps/day (${fmtNum(r.ms_per_step, 3)} ms/step)`,
+        })),
+      }));
+      renderSvgScatter("chart-strong", {
+        seriesList,
+        xTitle: "Number of GPUs",
+        yTitle: spec._yTitle,
+        xTickVals: spec._sortedG,
+        zeroBase: true,
+        height: 360,
+        idealLine: spec._sortedG.length ? { points: spec._sortedG.map(g => ({ x: g, y: spec._metric === "efficiency_pct" ? 100 : g })) } : null,
+      });
+    }
+
+    function buildWeakSpec() {
+      const sk = weakSysSel.value;
+      const metric = document.getElementById("weak-metric").value;
+      const baseMode = document.getElementById("weak-base").value;
+      const selModels = new Set([...document.querySelectorAll(".scaling-model-cb:checked")].map(el => el.value));
+      const sysWeak = DATA.weak[sk] || {};
+      const candidateRows = [];
+
+      Object.entries(sysWeak).forEach(([mLabel, apgMap]) => {
+        if (!selModels.has(mLabel)) return;
+        const mStyle = MODEL_MAP[mLabel] || { ls: "-", marker: "o" };
+        let apgs = Object.keys(apgMap).filter(a => baseMode !== "1" || apgMap[a][0].base_gpus === 1).sort((a, b) => Number(a) - Number(b));
+        if (apgs.length > 5) {
+          const idxs = [0, Math.floor(apgs.length * 0.25), Math.floor(apgs.length * 0.5), Math.floor(apgs.length * 0.75), apgs.length - 1];
+          apgs = [...new Set(idxs)].map(i => apgs[i]);
+        }
+        apgs.forEach(apg => {
+          const arr = apgMap[apg];
+          const series = `${mLabel}: ${Number(apg).toLocaleString()}/GPU`;
+          arr.forEach(r => {
+            candidateRows.push({
+              ...r,
+              model_label: mLabel,
+              series,
+              y_val: r[metric],
+              dash_key: mStyle.ls || "-",
+              shape_val: SHAPE_VL[mStyle.marker] || "circle",
+            });
+          });
+        });
+      });
+
+      const apgColors = viridisMapForValues(candidateRows.map(r => r.atoms_per_gpu));
+      const rows = candidateRows.filter(r => !weakHiddenApgs.has(r.atoms_per_gpu));
+      const allGpus = new Set(rows.map(r => r.gpus));
+      rows.forEach(r => { r.color_val = apgColors[r.atoms_per_gpu] || viridisColor(0.45); });
+
+      const sortedG = [...allGpus].sort((a, b) => a - b);
+      const seriesDomain = [...new Set(rows.map(r => r.series))].sort((a, b) => {
+        const ra = rows.find(r => r.series === a), rb = rows.find(r => r.series === b);
+        return (ra.atoms_per_gpu - rb.atoms_per_gpu) || ra.model_label.localeCompare(rb.model_label);
+      });
+      const seriesColors = seriesDomain.map(s => rows.find(r => r.series === s).color_val);
+      const seriesDashes = seriesDomain.map(s => DASH_VL[rows.find(r => r.series === s).dash_key] || [1, 0]);
+      const seriesShapes = seriesDomain.map(s => rows.find(r => r.series === s).shape_val || "circle");
+      const shapeBySeries = Object.fromEntries(seriesDomain.map((s, i) => [s, seriesShapes[i]]));
+      const yTitle = metric === "weak_eff_pct"
+        ? "Weak-Scaling Efficiency (%)"
+        : (metric === "ms_per_step" ? "Time per Step (ms / step)" : "Simulation Speed (million steps / day)");
+
+      const layers = [];
+      if (sortedG.length && metric === "weak_eff_pct") {
+        layers.push({
+          data: { values: sortedG.map(g => ({ gpus: g, ideal: 100 })) },
+          mark: { type: "line", strokeDash: [4, 4], strokeWidth: 1.5, color: "#111827" },
+          encoding: { x: { field: "gpus", type: "quantitative" }, y: { field: "ideal", type: "quantitative" } },
+        });
+      }
+      layers.push(
+        {
+          mark: { type: "line", strokeWidth: 2 },
+          encoding: {
+            x: { field: "gpus", type: "quantitative", title: "Number of GPUs", axis: { values: sortedG, format: "d" } },
+            y: { field: "y_val", type: "quantitative", title: yTitle, scale: { zero: true } },
+            color: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesColors }, legend: null },
+            strokeDash: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesDashes }, legend: null },
+            opacity: { condition: { param: "weak_sel", value: 0.92 }, value: 0.15 },
+          },
+        },
+        {
+          mark: { type: "point", filled: true, size: 68 },
+          params: [
+            { name: "weak_zoom", select: "interval", bind: "scales" },
+            { name: "weak_sel", select: { type: "point", fields: ["series"] }, bind: "legend" },
+          ],
+          encoding: {
+            x: { field: "gpus", type: "quantitative" },
+            y: { field: "y_val", type: "quantitative" },
+            color: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesColors }, legend: { orient: "bottom", columns: 2, title: null } },
+            shape: { field: "series", type: "nominal", scale: { domain: seriesDomain, range: seriesShapes }, legend: { orient: "bottom", columns: 2, title: null } },
+            opacity: { condition: { param: "weak_sel", value: 1.0 }, value: 0.15 },
+            tooltip: [
+              { field: "model_label", type: "nominal", title: "Model" },
+              { field: "atoms_per_gpu", type: "quantitative", title: "Atoms/GPU", format: "," },
+              { field: "rep_label", type: "nominal", title: "Grid" },
+              { field: "atoms", type: "quantitative", title: "Total Atoms", format: "," },
+              { field: "gpus", type: "quantitative", title: "GPUs" },
+              { field: "weak_eff_pct", type: "quantitative", title: "Weak Eff (%)", format: ".1f" },
+              { field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" },
+              { field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" },
+              { field: "katom_step_per_s", type: "quantitative", title: "katom-step/s", format: ",.1f" },
+            ],
+          },
+        }
+      );
+
+      return {
+        $schema: VL_SCHEMA,
+        width: "container",
+        height: 360,
+        data: { values: rows },
+        layer: layers,
+        _sortedG: sortedG,
+        _yTitle: yTitle,
+        _metric: metric,
+        _shapeBySeries: shapeBySeries,
+        _apgColors: apgColors,
+      };
+    }
+
+    function renderWeak() {
+      const spec = buildWeakSpec();
+      renderAtomColorLegend("weak-atom-legend", "Atoms / GPU (Viridis)", spec._apgColors, weakHiddenApgs, renderWeak);
+      if (HAS_VEGA) {
+        const cleanSpec = { ...spec };
+        delete cleanSpec._sortedG; delete cleanSpec._yTitle; delete cleanSpec._metric; delete cleanSpec._shapeBySeries; delete cleanSpec._apgColors;
+        embedVega("chart-weak", cleanSpec);
+        return;
+      }
+      const grouped = new Map();
+      spec.data.values.forEach(r => {
+        if (!grouped.has(r.series)) grouped.set(r.series, []);
+        grouped.get(r.series).push(r);
+      });
+      const seriesList = [...grouped.entries()].map(([name, arr]) => ({
+        name,
+        color: arr[0].color_val,
+        dash: DASH_SVG[arr[0].dash_key] || "",
+        shape: spec._shapeBySeries[name] || "circle",
+        points: arr.map(r => ({
+          x: r.gpus,
+          y: r.y_val,
+          tip: `<strong>${escHtml(r.model_label)} | ${fmtInt(r.atoms_per_gpu)} atoms/GPU</strong><br>GPUs: ${r.gpus} (<code>${escHtml(r.rep_label)}</code>, ${fmtInt(r.atoms)} atoms)<br>Weak Eff: ${fmtNum(r.weak_eff_pct, 1)}%<br>Speed: ${fmtNum(r.msteps_per_day, 3)} Msteps/day (${fmtNum(r.ms_per_step, 3)} ms/step)`,
+        })),
+      }));
+      renderSvgScatter("chart-weak", {
+        seriesList,
+        xTitle: "Number of GPUs",
+        yTitle: spec._yTitle,
+        xTickVals: spec._sortedG,
+        zeroBase: true,
+        height: 360,
+        idealLine: (spec._sortedG.length && spec._metric === "weak_eff_pct") ? { points: spec._sortedG.map(g => ({ x: g, y: 100 })) } : null,
+      });
+    }
+
+    strongSysSel.addEventListener("change", () => { strongHiddenAtoms.clear(); renderStrong(); });
+    document.getElementById("strong-base").addEventListener("change", () => { strongHiddenAtoms.clear(); renderStrong(); });
+    document.getElementById("strong-metric").addEventListener("change", renderStrong);
+    weakSysSel.addEventListener("change", () => { weakHiddenApgs.clear(); renderWeak(); });
+    document.getElementById("weak-base").addEventListener("change", () => { weakHiddenApgs.clear(); renderWeak(); });
+    document.getElementById("weak-metric").addEventListener("change", renderWeak);
+    document.querySelectorAll(".scaling-model-cb").forEach(el => el.addEventListener("change", () => { renderStrong(); renderWeak(); }));
+
+    // Per-System Tabs (one graph pair per model)
+    const sysTabsDiv = document.getElementById("sys-tabs");
+    let activeSysTab = DATA.systems[0]?.key || "";
+    DATA.systems.forEach((s, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "tab-btn" + (idx === 0 ? " active" : "");
+      btn.textContent = s.label;
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#sys-tabs .tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSysTab = s.key;
+        renderSystemTab();
+      });
+      sysTabsDiv.appendChild(btn);
+    });
+
+    function buildSystemModelSpecs(sk, m) {
+      const rows = DATA.runs
+        .filter(r => r.system_key === sk && r.model_label === m.label && r.status === "completed")
+        .filter(r => r.atoms > 0 && r.msteps_per_day > 0 && r.atoms_per_gpu > 0)
+        .sort((a, b) => a.gpus - b.gpus || a.atoms - b.atoms)
+        .map(r => ({ ...r, gpu_label: `${r.gpus}G` }));
+      const mGpus = [...new Set(rows.map(r => r.gpus))].sort((a, b) => a - b);
+      const gpuDomain = mGpus.map(g => `${g}G`);
+      const gpuColors = mGpus.map((_, i) => GPU_PALETTE[i % GPU_PALETTE.length]);
+      const gpuShapes = mGpus.map((_, i) => SHAPE_PALETTE[(i + Math.floor(i / GPU_PALETTE.length)) % SHAPE_PALETTE.length]);
+      const tooltipFields = [
+        { field: "model_label", type: "nominal", title: "Model" },
+        { field: "gpu_label", type: "nominal", title: "GPUs" },
+        { field: "rep_label", type: "nominal", title: "Grid" },
+        { field: "atoms", type: "quantitative", title: "Atoms", format: "," },
+        { field: "atoms_per_gpu", type: "quantitative", title: "Atoms/GPU", format: ",.0f" },
+        { field: "msteps_per_day", type: "quantitative", title: "Msteps/day", format: ".3f" },
+        { field: "timesteps_per_s", type: "quantitative", title: "Steps/s", format: ",.2f" },
+        { field: "ms_per_step", type: "quantitative", title: "ms/step", format: ",.3f" },
+        { field: "katom_step_per_s", type: "quantitative", title: "katom-step/s", format: ",.1f" },
+        { field: "katom_step_per_s_per_gpu", type: "quantitative", title: "katom-s/GPU", format: ",.1f" },
+        { field: "mem_mb_per_rank", type: "quantitative", title: "Mem/Rank (MB)", format: ",.1f" },
+      ];
+
+      const speedSpec = {
+        $schema: VL_SCHEMA,
+        width: "container",
+        height: 350,
+        title: `${m.label} — Speed vs. System Size`,
+        data: { values: rows },
+        layer: [
+          {
+            mark: { type: "line", strokeWidth: 2 },
+            encoding: {
+              x: { field: "atoms", type: "quantitative", title: "Number of Atoms", scale: { type: "log" } },
+              y: { field: "msteps_per_day", type: "quantitative", title: "Simulation Speed (million steps / day)", scale: { type: "log" } },
+              color: { field: "gpu_label", type: "nominal", scale: { domain: gpuDomain, range: gpuColors }, legend: null },
+              order: { field: "atoms", type: "quantitative" },
+              opacity: { condition: { param: "gpu_sel", value: 0.92 }, value: 0.14 },
+            },
+          },
+          {
+            mark: { type: "point", filled: true, size: 62 },
+            params: [
+              { name: "sp_zoom", select: "interval", bind: "scales" },
+              { name: "gpu_sel", select: { type: "point", fields: ["gpu_label"] }, bind: "legend" },
+            ],
+            encoding: {
+              x: { field: "atoms", type: "quantitative", scale: { type: "log" } },
+              y: { field: "msteps_per_day", type: "quantitative", scale: { type: "log" } },
+              color: { field: "gpu_label", type: "nominal", scale: { domain: gpuDomain, range: gpuColors }, legend: { orient: "top", title: null } },
+              shape: { field: "gpu_label", type: "nominal", scale: { domain: gpuDomain, range: gpuShapes }, legend: { orient: "top", title: null } },
+              opacity: { condition: { param: "gpu_sel", value: 1.0 }, value: 0.15 },
+              tooltip: tooltipFields,
+            },
+          },
+        ],
+      };
+
+      const satSpec = {
+        $schema: VL_SCHEMA,
+        width: "container",
+        height: 350,
+        title: `${m.label} — Per-GPU Throughput Saturation`,
+        data: { values: rows },
+        layer: [
+          {
+            mark: { type: "line", strokeWidth: 2 },
+            encoding: {
+              x: { field: "atoms_per_gpu", type: "quantitative", title: "Atoms / GPU", scale: { type: "log" } },
+              y: { field: "katom_step_per_s_per_gpu", type: "quantitative", title: "Per-GPU Throughput (katom-step / s / GPU)", scale: { zero: true } },
+              color: { field: "gpu_label", type: "nominal", scale: { domain: gpuDomain, range: gpuColors }, legend: null },
+              order: { field: "atoms_per_gpu", type: "quantitative" },
+              opacity: { condition: { param: "sat_sel", value: 0.92 }, value: 0.14 },
+            },
+          },
+          {
+            mark: { type: "point", filled: true, size: 62 },
+            params: [
+              { name: "sat_zoom", select: "interval", bind: "scales" },
+              { name: "sat_sel", select: { type: "point", fields: ["gpu_label"] }, bind: "legend" },
+            ],
+            encoding: {
+              x: { field: "atoms_per_gpu", type: "quantitative", scale: { type: "log" } },
+              y: { field: "katom_step_per_s_per_gpu", type: "quantitative", scale: { zero: true } },
+              color: { field: "gpu_label", type: "nominal", scale: { domain: gpuDomain, range: gpuColors }, legend: { orient: "top", title: null } },
+              shape: { field: "gpu_label", type: "nominal", scale: { domain: gpuDomain, range: gpuShapes }, legend: { orient: "top", title: null } },
+              opacity: { condition: { param: "sat_sel", value: 1.0 }, value: 0.15 },
+              tooltip: tooltipFields,
+            },
+          },
+        ],
+      };
+
+      return { rows, mGpus, gpuShapes, speedSpec, satSpec };
+    }
+
+    function renderSystemTab() {
+      const sk = activeSysTab;
+      if (!sk) return;
+      const container = document.getElementById("sys-models-charts");
+      container.innerHTML = "";
+
+      DATA.models.forEach(m => {
+        const { rows, mGpus, gpuShapes, speedSpec, satSpec } = buildSystemModelSpecs(sk, m);
+        if (!rows.length) return;
+
+        const heading = document.createElement("h3");
+        heading.textContent = `${SYS_MAP[sk]?.label || sk} — ${m.label}`;
+        container.appendChild(heading);
+
+        const plotKey = `sys_${sk}_${m.slug}`;
+        const grid = document.createElement("div");
+        grid.className = "chart-grid-2";
+        const speedDiv = document.createElement("div");
+        speedDiv.className = "chart-box";
+        speedDiv.id = `chart-${plotKey}-speed`;
+        const satDiv = document.createElement("div");
+        satDiv.className = "chart-box";
+        satDiv.id = `chart-${plotKey}-sat`;
+        grid.appendChild(speedDiv);
+        grid.appendChild(satDiv);
+        container.appendChild(grid);
+
+        if (HAS_VEGA) {
+          embedVega(speedDiv.id, speedSpec);
+          embedVega(satDiv.id, satSpec);
+        } else {
+          const speedSeries = mGpus.map((g, gIdx) => {
+            const sub = rows.filter(r => r.gpus === g).sort((a, b) => a.atoms - b.atoms);
+            return {
+              name: `${g}G`,
+              color: GPU_PALETTE[gIdx % GPU_PALETTE.length],
+              shape: gpuShapes[gIdx] || "circle",
+              points: sub.map(r => ({
+                x: r.atoms,
+                y: r.msteps_per_day,
+                tip: `<strong>${escHtml(m.label)} (${g}G)</strong><br>Grid: <code>${escHtml(r.rep_label)}</code> (${fmtInt(r.atoms)} atoms)<br>Speed: ${fmtNum(r.msteps_per_day, 3)} Msteps/day (${fmtNum(r.ms_per_step, 3)} ms/step)<br>Throughput: ${fmtNum(r.katom_step_per_s, 1)} katom-step/s<br>Mem/Rank: ${fmtNum(r.mem_mb_per_rank, 1)} MB`,
+              })),
+            };
+          });
+          const satSeries = mGpus.map((g, gIdx) => {
+            const sub = rows.filter(r => r.gpus === g).sort((a, b) => a.atoms_per_gpu - b.atoms_per_gpu);
+            return {
+              name: `${g}G`,
+              color: GPU_PALETTE[gIdx % GPU_PALETTE.length],
+              shape: gpuShapes[gIdx] || "circle",
+              points: sub.map(r => ({
+                x: r.atoms_per_gpu,
+                y: r.katom_step_per_s_per_gpu,
+                tip: `<strong>${escHtml(m.label)} (${g}G)</strong><br>Grid: <code>${escHtml(r.rep_label)}</code> (${fmtInt(r.atoms)} atoms)<br>Atoms/GPU: ${fmtNum(r.atoms_per_gpu, 0)}<br>Throughput/GPU: ${fmtNum(r.katom_step_per_s_per_gpu, 1)} katom-step/s`,
+              })),
+            };
+          });
+          renderSvgScatter(speedDiv.id, {
+            seriesList: speedSeries,
+            title: `${m.label} — Speed vs. System Size`,
+            xTitle: "Number of Atoms",
+            yTitle: "Simulation Speed (million steps / day)",
+            xType: "log",
+            yType: "log",
+            height: 360,
+          });
+          renderSvgScatter(satDiv.id, {
+            seriesList: satSeries,
+            title: `${m.label} — Per-GPU Throughput Saturation`,
+            xTitle: "Atoms / GPU",
+            yTitle: "Per-GPU Throughput (katom-step / s / GPU)",
+            xType: "log",
+            yType: "linear",
+            zeroBase: true,
+            height: 360,
+          });
+        }
+      });
+    }
+
+    // Searchable & Sortable Full Run Table
+    const tblSys = document.getElementById("tbl-sys");
+    const tblModel = document.getElementById("tbl-model");
+    const tblGpu = document.getElementById("tbl-gpu");
+    const tblStatus = document.getElementById("tbl-status");
+    const tblSearch = document.getElementById("tbl-search");
+
+    DATA.systems.forEach(s => { const o = document.createElement("option"); o.value = s.key; o.textContent = s.label; tblSys.appendChild(o); });
+    DATA.models.forEach(m => { const o = document.createElement("option"); o.value = m.label; o.textContent = m.label; tblModel.appendChild(o); });
+    [...new Set(DATA.runs.map(r => r.gpus))].sort((a, b) => a - b).forEach(g => { const o = document.createElement("option"); o.value = String(g); o.textContent = `${g}G`; tblGpu.appendChild(o); });
+    [...new Set(DATA.runs.map(r => r.status))].sort().forEach(st => { const o = document.createElement("option"); o.value = st; o.textContent = st; tblStatus.appendChild(o); });
+
+    let sortCol = "atoms";
+    let sortAsc = true;
+
+    function renderRunTable() {
+      const fSys = tblSys.value;
+      const fMod = tblModel.value;
+      const fGpu = tblGpu.value;
+      const fSt = tblStatus.value;
+      const q = tblSearch.value.trim().toLowerCase();
+
+      const filtered = DATA.runs.filter(r => {
+        if (fSys !== "ALL" && r.system_key !== fSys) return false;
+        if (fMod !== "ALL" && r.model_label !== fMod) return false;
+        if (fGpu !== "ALL" && String(r.gpus) !== fGpu) return false;
+        if (fSt !== "ALL" && r.status !== fSt) return false;
+        if (q) {
+          const hay = `${r.system_label} ${r.model_label} ${r.rep_label} ${r.filename} ${r.error_msg}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const va = a[sortCol], vb = b[sortCol];
+        if (va === null || va === undefined) return 1;
+        if (vb === null || vb === undefined) return -1;
+        if (typeof va === "number" && typeof vb === "number") return sortAsc ? va - vb : vb - va;
+        return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+      });
+
+      document.getElementById("runs-count").textContent = `(showing ${filtered.length} of ${DATA.runs.length})`;
+      const tbody = document.getElementById("runs-tbody");
+      tbody.innerHTML = filtered.map(r => {
+        const stCls = r.status === "completed" ? "st-completed" : "st-other";
+        return `<tr>
+          <td>${escHtml(r.system_label)}</td>
+          <td>${escHtml(r.model_label)}</td>
+          <td><code>${escHtml(r.rep_label)}</code></td>
+          <td class="num">${fmtInt(r.atoms)}</td>
+          <td class="num">${r.gpus}</td>
+          <td class="num">${r.nodes}</td>
+          <td><span class="status-badge ${stCls}">${escHtml(r.status)}</span></td>
+          <td class="num">${fmtNum(r.loop_time_s, 2)}</td>
+          <td class="num">${fmtNum(r.timesteps_per_s, 2)}</td>
+          <td class="num">${fmtNum(r.ms_per_step, 3)}</td>
+          <td class="num">${fmtNum(r.msteps_per_day, 3)}</td>
+          <td class="num">${fmtNum(r.katom_step_per_s, 1)}</td>
+          <td class="num">${fmtNum(r.katom_step_per_s_per_gpu, 1)}</td>
+          <td class="num">${fmtNum(r.mem_mb_per_rank, 1)}</td>
+          <td>${escHtml(r.wall_time || "—")}</td>
+          <td><code>${escHtml(r.filename)}</code></td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.querySelectorAll("#runs-table th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const col = th.dataset.col;
+        if (sortCol === col) sortAsc = !sortAsc;
+        else { sortCol = col; sortAsc = true; }
+        renderRunTable();
+      });
+    });
+    [tblSys, tblModel, tblGpu, tblStatus].forEach(el => el.addEventListener("change", renderRunTable));
+    tblSearch.addEventListener("input", renderRunTable);
+
+    document.querySelectorAll("details.script-box .copy-btn").forEach(btn => {
+      btn.addEventListener("click", evt => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        const box = btn.closest("details.script-box");
+        const codeEl = box ? box.querySelector("pre.script-code code") : null;
+        if (!codeEl) return;
+        const txt = codeEl.textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => {
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+          }).catch(() => {});
+        }
+      });
+    });
+
+    if (!HAS_VEGA) {
+      document.getElementById("offline-banner").style.display = "block";
+    }
+    window.__BENCH_REPORT__ = {
+      DATA,
+      buildExplorerSpec,
+      buildBarsSpec,
+      buildStrongSpec,
+      buildWeakSpec,
+      buildSystemModelSpecs,
+      renderSvgScatter,
+      renderSvgBars,
+    };
+    renderExplorer();
+    renderBars();
+    renderStrong();
+    renderWeak();
+    renderSystemTab();
+    renderRunTable();
+  })();
+  </script>
+</body>
+</html>
